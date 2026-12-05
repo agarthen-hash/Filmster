@@ -1,13 +1,13 @@
 # Filmster – Projektstand
 
-Stand: 05.12.2026 · Version 1.4 · Datei: `index.html`
+Stand: 05.12.2026 · Version 1.5 · Datei: `index.html`
 
 Repo: `agarthen-hash/Filmster` (öffentlich), Branch `main`. Gespielt wird über GitHub Pages: https://agarthen-hash.github.io/Filmster/. Gearbeitet wird nur noch im Repo, nicht mehr lokal.
 
 ## Ordner
 
 - Hauptordner: `index.html` (immer die aktuelle Version, Name fest wegen GitHub Pages), `README.md` und diese Datei.
-- `Archiv/`: frühere Versionen (aktuell v0.1, v0.2, v0.5 bis v0.8, v1.0, v1.1, v1.2 und v1.3; v0.3 und v0.4 fehlen, weil sie in der Datei selbst weiterentwickelt wurden, bevor sie archiviert werden konnten. Künftig zuerst archivieren, dann ändern). Bei jedem Versionssprung wird die vorherige Version dorthin kopiert (`filmster_vX.Y.html`), `index.html` bleibt im Hauptordner. v1.0 liegt dort als `filmster_v1.0_span1.html`.
+- `Archiv/`: frühere Versionen (aktuell v0.1, v0.2, v0.5 bis v0.8, v1.0 bis v1.4; v0.3 und v0.4 fehlen, weil sie in der Datei selbst weiterentwickelt wurden, bevor sie archiviert werden konnten. Künftig zuerst archivieren, dann ändern). Bei jedem Versionssprung wird die vorherige Version dorthin kopiert (`filmster_vX.Y.html`), `index.html` bleibt im Hauptordner. v1.0 liegt dort als `filmster_v1.0_span1.html`.
 - `Bilder/`: `box-zu.jpg` (geschlossene Schachtel) und `box-offen.jpg` (offene Schachtel mit leerem Einsatz in der Mitte), beide 1672x941, von ChatGPT erzeugt. In `Bilder/Original/` liegen die PNG-Originale.
 - Die HTML-Datei lädt die Bilder relativ aus `Bilder/`. Auf GitHub Pages passt das automatisch.
 
@@ -59,6 +59,15 @@ Standbild-Ratespiel mit Zeitstrahl (ähnlich Hitster, nur mit Filmen). Ein Stand
 - Phasen im Spiel: `laden` → `raten` → `aufgeloest` → `weiter` (plus `fehler` mit "Erneut versuchen").
 
 ## Änderungen
+
+### 1.5 (05.12.2026)
+- Box passt ins Fenster: `main` hat keine Maximalbreite mehr (vorher 1180 px), die Box ist so groß, wie Breite und Höhe zulassen (`100dvh` minus `--rand`). `randMessen()` misst Kopfzeile, Abstände von `main` und Footer und setzt `--rand`, bei jeder Fenstergröße neu. Die Seite ist damit genau fensterhoch, der TMDB-Hinweis steht mittig darunter. Auf großen Bildschirmen wird die Box deutlich größer (1920x1080: ca. 1730 statt 1148 px breit). Hintergrund: Adrians Chrome läuft mit 125 % Skalierung, dadurch war es knapp.
+- Zeitstrahl ohne Scrollen (`zeitstrahlDichte()`, CSS-Variable `--kb` = Kartenbreite): Passen alle Karten mit breiten Lücken und mind. 120 px Kartenbreite, bleibt alles wie in 1.4. Sonst Klasse `dicht`: Lücken 16 px schmal (Hover ohne Verbreitern), Karten schmaler, Jahr und Titel kleiner (Titel bis 5 Zeilen, Silbentrennung). Beim Ziehen geht die Ziel-Lücke auf 104 px auf, die Karten geben per `flex-shrink` nach. Gerechnet wird immer mit den Lücken von `raten`, damit die Karten nach dem Legen nicht springen. Bis 11 Karten (Ziel 10) passt alles, darunter liegt die Untergrenze 52 px, bei sehr vielen Karten (ab ca. 15) scrollt der Zeitstrahl wieder, Rand-Scrollen beim Ziehen ist geblieben.
+- `zielSuchen()` hat einen Puffer um die Kartenmitte, sonst sprang das Ziel bei schmalen Karten zwischen zwei Lücken hin und her.
+- Handy (bis 760 px): keine dichte Ansicht, breite Lücken, Karten 110–150 px, Zeitstrahl scrollt wie bisher.
+- v1.4 liegt im Archiv.
+- Getestet im Playwright-Chromium mit nachgebauten TMDB-Antworten und Spielstand per "Weiterspielen": 1536x792 (= Adrians 1920x1080 bei 125 %), 1536x700, 1920x1080, 1366x657, 1280x950, 2560x1440, 1024x600: Seite scrollt nie, Footer sichtbar. Zeitstrahl mit 3, 6, 7, 10 und 11 Karten ohne Scrollen, 20 Karten scrollt. Drag & Drop über alle Lücken (Ziel wechselt sauber 0→11 ohne Springen), Ablegen richtig und falsch (verlorene Karte passt mit rein), Klick auf schmale Lücke, Startseite zu und offen, Handy (Pixel 7). Keine Konsolenfehler.
+- Nicht getestet: echter Touch auf Handy/Tablet, Safari, echte TMDB-Daten mit langen Titeln, Adrians Rechner selbst.
 
 ### 1.4 (05.12.2026)
 - Angefangenes Spiel wird gemerkt, Karte "Angefangenes Spiel" auf der Startseite mit "Weiterspielen" und "Verwerfen" (Details siehe Spielregeln).

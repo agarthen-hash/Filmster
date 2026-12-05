@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Filmster v1.4</title>
+<title>Filmster v1.5</title>
 <style>
 /* ═══════════════════════════════════════════════════════════
    adrian-design · tokens (v2) · Theme chrome, nur Dunkel
@@ -165,10 +165,12 @@ code { font-family: var(--font-mono); background: var(--bg); border: 1px solid v
 .meldung.fehler { color: var(--st-rot); background: var(--st-rot-bg); border-color: var(--st-rot); }
 
 /* ── Spielbox (Startseite) ─────────────────────────────── */
-main { overflow-x: clip; }
+main { overflow-x: clip; max-width: none; padding: var(--sp-3) var(--sp-4); }
 .box {
   position: relative; margin: 0 auto; perspective: 2200px; container-type: inline-size;
-  aspect-ratio: 16 / 9; width: min(100%, calc((100vh - 165px) * 16 / 9));
+  /* --rand (Kopfzeile, Abstände, Footer) misst randMessen(), damit die Box genau ins Fenster passt */
+  aspect-ratio: 16 / 9; width: min(100%, calc((100vh - var(--rand, 150px)) * 16 / 9));
+  width: min(100%, calc((100dvh - var(--rand, 150px)) * 16 / 9));
   border-radius: var(--r-md); box-shadow: var(--sh-3);
 }
 .box-innen, .deckel img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: var(--r-md); user-select: none; }
@@ -307,7 +309,7 @@ main { overflow-x: clip; }
 .zeitstrahl-huelle { margin: var(--sp-4) 0 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
 .zeitstrahl { display: flex; align-items: stretch; overflow-x: auto; overflow-y: hidden; padding: var(--sp-4); height: 180px; }
 .karte {
-  flex: none; width: 150px; display: flex; flex-direction: column; gap: var(--sp-2);
+  flex: 0 1 var(--kb, 150px); min-width: 40px; width: var(--kb, 150px); display: flex; flex-direction: column; gap: var(--sp-2);
   padding: var(--sp-3); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md);
 }
 .karte.neu { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus); }
@@ -356,6 +358,19 @@ table.rang tr.sieger td { font-weight: var(--fw-semi); background: var(--accent-
 }
 .luecke.ueber svg { display: none; }
 .luecke.ueber .l-text { display: block; }
+/* v1.5: Viele Karten. zeitstrahlDichte() setzt --kb (Kartenbreite) und die Klasse "dicht":
+   schmale Lücken, kleinere Schrift. Beim Ziehen geht die Ziel-Lücke auf, die Karten geben nach. */
+.zeitstrahl:not(.dicht) .karte { flex-shrink: 0; }
+.zeitstrahl.dicht { padding-left: var(--sp-2); padding-right: var(--sp-2); }
+.zeitstrahl.dicht .karte { padding: var(--sp-2) 6px; gap: var(--sp-1); }
+.zeitstrahl.dicht .k-jahr { font-size: clamp(14px, calc(var(--kb) * .3), var(--fs-2xl)); }
+.zeitstrahl.dicht .k-titel { font-size: clamp(10px, calc(var(--kb) * .16), var(--fs-sm)); line-height: 1.25; -webkit-line-clamp: 5; overflow-wrap: anywhere; hyphens: auto; }
+.zeitstrahl.dicht .k-weg { right: 4px; top: 4px; font-size: 9px; }
+.zeitstrahl.dicht .luecke { width: 16px; margin: 0 2px; border-width: 1.5px; }
+.zeitstrahl.dicht .luecke:hover { width: 16px; }
+.zeitstrahl.dicht .luecke svg { width: 12px; height: 12px; }
+.zeitstrahl.dicht .luecke-aus { width: 6px; }
+.zeitstrahl.dicht.ziel .luecke.ueber { width: 104px; flex-shrink: 1; min-width: 72px; }
 @keyframes luecke-puls { 50% { background: color-mix(in srgb, var(--accent) 20%, transparent); } }
 .bildbox.ziehbar img { cursor: grab; touch-action: none; -webkit-user-drag: none; user-select: none; }
 .bildbox.gezogen img { opacity: .35; filter: grayscale(.6); transition: opacity var(--t-base), filter var(--t-base); }
@@ -464,7 +479,7 @@ body.zieht, body.zieht * { cursor: grabbing !important; user-select: none; }
 .btn-unbrauchbar:hover, .btn-unbrauchbar:focus-visible { opacity: 1; color: var(--text); border-color: var(--accent) !important; }
 .m-aktionen { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-4); }
 
-.fuss { max-width: 1180px; margin: 0 auto; padding: 0 var(--sp-4) var(--sp-5); color: var(--text-2); font-size: var(--fs-xs); }
+.fuss { max-width: 1180px; margin: 0 auto; padding: 0 var(--sp-4) var(--sp-3); text-align: center; color: var(--text-2); font-size: var(--fs-xs); }
 
 @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
 @media print { * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } .topbar { display: none; } }
@@ -653,9 +668,13 @@ body.zieht, body.zieht * { cursor: grabbing !important; user-select: none; }
 const TMDB_API_KEY = '';
 function apiKey() { return (data.tmdbKey || TMDB_API_KEY).trim(); }
 
-const VERSION = '1.4';
+const VERSION = '1.5';
 const BUILD_DATE = '2026-12-05';
 const CHANGELOG = [
+  { v: '1.5', datum: '05.12.2026', punkte: [
+    'Die Box passt sich jetzt ans ganze Fenster an, in Höhe und Breite. Auf großen Bildschirmen wird sie größer, die Seite muss nicht mehr gescrollt werden.',
+    'Der Zeitstrahl zeigt alle Karten auf einen Blick: Bei vielen Karten werden Karten und Lücken schmaler, die Lücke unter der gezogenen Karte geht beim Ziehen auf. Erst bei sehr vielen Karten (deutlich über 10) scrollt er wieder.'
+  ] },
   { v: '1.4', datum: '05.12.2026', punkte: [
     'Neu: Ein angefangenes Spiel wird gemerkt. Nach dem Neuladen oder auf einem anderen Gerät steht auf der Startseite "Weiterspielen", mit Karten, Bonus und Runde. Unterbrochen mitten im Zug? Dann gibt es für denselben Spieler ein neues Bild.',
     'Neu: Speichern in GitHub. Mit einem GitHub-Token (nur Gist-Rechte) landet der Spielstand zusätzlich in einem privaten Gist in deinem Account: Einstellungen, Spielernamen, gespielte Filme, aussortierte Bilder und das angefangene Spiel. Ohne Internet bleibt alles im Browser und wird beim nächsten Abgleich nachgereicht. TMDB-Key und Token kommen nicht in den Gist.'
@@ -1160,7 +1179,15 @@ function skalieren() {
     k.style.height = (t.clientHeight / s) + 'px';
   });
 }
-new ResizeObserver(skalieren).observe($('box'));
+new ResizeObserver(() => { skalieren(); zeitstrahlDichte(); }).observe($('box'));
+// Platz außerhalb der Box (Kopfzeile, Abstände, Footer) messen, damit die Seite nicht scrollt
+function randMessen() {
+  const m = getComputedStyle(document.querySelector('main'));
+  const rand = document.querySelector('.topbar').offsetHeight + parseFloat(m.paddingTop) + parseFloat(m.paddingBottom) + document.querySelector('.fuss').offsetHeight + 2;
+  document.documentElement.style.setProperty('--rand', Math.ceil(rand) + 'px');
+}
+randMessen();
+window.addEventListener('resize', randMessen);
 
 // ── Ansichten ──────────────────────────────────────────────
 function zeigeScreen(name) {
@@ -1765,8 +1792,29 @@ function zeitstrahlRendern() {
     }
   }
   [...box.children].forEach((c, i) => c.style.setProperty('--d', i));
+  zeitstrahlDichte();
   // Nur den Zeitstrahl scrollen (scrollIntoView würde auch den Einsatz der Box verschieben)
   if (neuEl) box.scrollTo({ left: neuEl.offsetLeft - (box.clientWidth - neuEl.offsetWidth) / 2, behavior: wenigBewegung() ? 'auto' : 'smooth' });
+}
+// Kartenbreite so wählen, dass alle Karten und Lücken ohne Scrollen passen.
+// Gerechnet wird immer mit den Lücken der Phase "raten", damit die Karten nach dem Legen nicht springen.
+const KB_MAX = 150, LUECKE_BREIT = 60, LUECKE_SCHMAL = 20;
+function zeitstrahlDichte() {
+  const zs = $('zeitstrahl');
+  if (!zs || !zs.isConnected || !zs.clientWidth) return;
+  const n = zs.querySelectorAll('.karte').length;
+  if (!n) { zs.classList.remove('dicht'); zs.style.removeProperty('--kb'); return; }
+  const mobil = window.matchMedia('(max-width: 760px)').matches;
+  const innen = zs.clientWidth - 2 * 16;
+  // Passt es mit breiten Lücken und Karten ab 120 px? Dann bleibt alles wie gehabt
+  const breit = (innen - (n + 1) * LUECKE_BREIT) / n;
+  // Handy: breite Lücken (gut zu treffen), dort darf der Zeitstrahl scrollen
+  if (breit >= 120 || mobil) { zs.classList.remove('dicht'); zs.style.setProperty('--kb', Math.max(110, Math.min(KB_MAX, Math.floor(breit))) + 'px'); return; }
+  const innenD = zs.clientWidth - 2 * 8;
+  // Untergrenze 52 px, darunter (deutlich über 10 Karten) scrollt der Zeitstrahl wieder
+  const kb = Math.max(52, Math.min(KB_MAX, Math.floor((innenD - (n + 1) * LUECKE_SCHMAL) / n)));
+  zs.classList.add('dicht');
+  zs.style.setProperty('--kb', kb + 'px');
 }
 function aktionenRendern() {
   const a = $('spielAktionen'); a.textContent = '';
@@ -1899,10 +1947,14 @@ function zielSuchen() {
   let ziel = null;
   if (z.y > r.top - pad && z.y < r.bottom + pad && z.x > r.left - pad && z.x < r.right + pad) {
     const karten = zs.querySelectorAll('.karte');
+    // Etwas Spiel um die Kartenmitte (v1.5): Wenn die Lücke aufgeht, rücken schmale Karten nach.
+    // Ohne diesen Puffer könnte das Ziel zwischen zwei Lücken hin und her springen.
+    const t = z.ziel;
     let i = 0;
     while (i < karten.length) {
       const kr = karten[i].getBoundingClientRect();
-      if (z.x < kr.left + kr.width / 2) break;
+      const puffer = t === null ? 0 : Math.min(24, kr.width * .3) * (i < t ? -1 : 1);
+      if (z.x < kr.left + kr.width / 2 + puffer) break;
       i++;
     }
     ziel = (spiel.gesperrt || []).indexOf(i) >= 0 ? null : i;
