@@ -1,13 +1,13 @@
 # Filmster – Projektstand
 
-Stand: 05.12.2026 · Version 1.3 · Datei: `index.html`
+Stand: 05.12.2026 · Version 1.4 · Datei: `index.html`
 
 Repo: `agarthen-hash/Filmster` (öffentlich), Branch `main`. Gespielt wird über GitHub Pages: https://agarthen-hash.github.io/Filmster/. Gearbeitet wird nur noch im Repo, nicht mehr lokal.
 
 ## Ordner
 
 - Hauptordner: `index.html` (immer die aktuelle Version, Name fest wegen GitHub Pages), `README.md` und diese Datei.
-- `Archiv/`: frühere Versionen (aktuell v0.1, v0.2, v0.5 bis v0.8, v1.0, v1.1 und v1.2; v0.3 und v0.4 fehlen, weil sie in der Datei selbst weiterentwickelt wurden, bevor sie archiviert werden konnten. Künftig zuerst archivieren, dann ändern). Bei jedem Versionssprung wird die vorherige Version dorthin kopiert (`filmster_vX.Y.html`), `index.html` bleibt im Hauptordner. v1.0 liegt dort als `filmster_v1.0_span1.html`.
+- `Archiv/`: frühere Versionen (aktuell v0.1, v0.2, v0.5 bis v0.8, v1.0, v1.1, v1.2 und v1.3; v0.3 und v0.4 fehlen, weil sie in der Datei selbst weiterentwickelt wurden, bevor sie archiviert werden konnten. Künftig zuerst archivieren, dann ändern). Bei jedem Versionssprung wird die vorherige Version dorthin kopiert (`filmster_vX.Y.html`), `index.html` bleibt im Hauptordner. v1.0 liegt dort als `filmster_v1.0_span1.html`.
 - `Bilder/`: `box-zu.jpg` (geschlossene Schachtel) und `box-offen.jpg` (offene Schachtel mit leerem Einsatz in der Mitte), beide 1672x941, von ChatGPT erzeugt. In `Bilder/Original/` liegen die PNG-Originale.
 - Die HTML-Datei lädt die Bilder relativ aus `Bilder/`. Auf GitHub Pages passt das automatisch.
 
@@ -22,9 +22,15 @@ Standbild-Ratespiel mit Zeitstrahl (ähnlich Hitster, nur mit Filmen). Ein Stand
 - TMDB-API-Key (v3): wird im Spiel auf der Startseite (Karte "TMDB-Key") eingetragen und nur im localStorage des Browsers gespeichert (`data.tmdbKey`). Jedes Gerät braucht ihn einmal. Die Konstante `TMDB_API_KEY` im Code bleibt leer (nur Rückfall, Repo ist öffentlich). **Nie einen Key committen**, vor jedem Push prüfen.
 - Pflichthinweis zu TMDB steht im Footer.
 - Design: Adrians Design-System, Theme "chrome" (dunkel, Akzent Lila `#D9B8FF`).
-- Speicherung: `localStorage`, Schlüssel `filmster_v1`. Gespeichert werden Einstellungen, Spielernamen, die Liste bereits gespielter Film-IDs, die aussortierten Bilder (`gesperrt`, seit 1.3) und der TMDB-Key. (Der frühere Ton-Schalter `ton` wird seit 1.2 nicht mehr gelesen, ein alter Wert im Speicher stört nicht.)
+- Speicherung: `localStorage`, Schlüssel `filmster_v1`. Gespeichert werden Einstellungen, Spielernamen, die Liste bereits gespielter Film-IDs, die aussortierten Bilder (`gesperrt`, seit 1.3), der TMDB-Key und seit 1.4 das angefangene Spiel (`laufend`), der GitHub-Token (`ghToken`), die Gist-ID (`gistId`), der Zeitstempel der letzten Änderung (`geaendert`) und wann die gespielten Filme zuletzt zurückgesetzt wurden (`resetAm`).
+- Speichern in GitHub (seit 1.4): Mit einem GitHub-Token (Fine-grained, nur "Gists: Read and write") schreibt das Spiel den Stand zusätzlich in einen **privaten Gist** im Account des Nutzers, Datei `filmster-spielstand.json`. Inhalt: Einstellungen, Spieler, gespielt, gesperrt, laufend, geaendert, resetAm. **Nie** TMDB-Key oder Token. Der Token liegt nur im localStorage, wie der TMDB-Key. Auf einem neuen Gerät sucht das Spiel den Gist über die Liste der eigenen Gists (Dateiname) und merkt sich die ID.
+  - Abgleich (`cloudLaden`): beim Laden der Seite, nach dem Speichern des Tokens und per "Jetzt abgleichen". Gespielte Filme werden vereinigt (außer eine Seite wurde später zurückgesetzt, dann gilt deren Liste). Alles andere kommt vom Stand mit dem neueren `geaendert`. Ist der lokale Stand neuer, wird er hochgeladen.
+  - Schreiben (`cloudSchreiben`): jedes `save()` plant 1,5 s später einen PATCH auf den Gist, beim Verstecken des Tabs sofort (mit `keepalive`). `save(true)` speichert nur lokal ohne neuen Zeitstempel. Ohne Netz bleibt alles lokal, die Kopfzeile zeigt "GitHub: nur lokal".
+  - Grenze: Zeitstempel kommen von der Uhr des jeweiligen Geräts. Wird auf zwei Geräten gleichzeitig am selben Spiel gespielt, gewinnt der zuletzt gespeicherte Stand. (Der frühere Ton-Schalter `ton` wird seit 1.2 nicht mehr gelesen, ein alter Wert im Speicher stört nicht.)
 
 ## Spielregeln (wie umgesetzt)
+
+- Angefangenes Spiel (seit 1.4): wird am Anfang jedes Zugs (`spielMerken(false)`) und nach dem Legen bzw. dem Bonuspunkt (`spielMerken(true)`) gespeichert. "Weiterspielen" (`spielFortsetzen`) stellt Spieler, Karten, Bonus, Runde, wer dran ist und die Einstellungen des Spiels wieder her. War der Zug schon fertig, geht es mit dem nächsten Spieler weiter, sonst bekommt derselbe Spieler ein neues Bild. Spielende, "Spiel beenden" und "Verwerfen" löschen den Spielstand. Neues Spiel bei vorhandenem Spielstand fragt nach.
 
 - 2 bis 6 Spieler, reihum. Jeder startet mit einer Karte (Film mit Jahr und Titel) im Zeitstrahl.
 - Wer dran ist, bekommt ein Standbild und zieht es in die Lücke im Zeitstrahl, in die der Film zeitlich passt, oder klickt die Lücke an (seit 1.2).
@@ -53,6 +59,14 @@ Standbild-Ratespiel mit Zeitstrahl (ähnlich Hitster, nur mit Filmen). Ein Stand
 - Phasen im Spiel: `laden` → `raten` → `aufgeloest` → `weiter` (plus `fehler` mit "Erneut versuchen").
 
 ## Änderungen
+
+### 1.4 (05.12.2026)
+- Angefangenes Spiel wird gemerkt, Karte "Angefangenes Spiel" auf der Startseite mit "Weiterspielen" und "Verwerfen" (Details siehe Spielregeln).
+- Speichern in GitHub über einen privaten Gist (Details siehe Technik). Startseite: Link "Speichern in GitHub" öffnet die Karte mit Token-Feld (Zeigen, Speichern, Entfernen), Status, "Jetzt abgleichen" und aufklappbarer Anleitung zum Token. Kopfzeile zeigt den Stand ("GitHub ✓ 12:42", "GitHub: nur lokal").
+- Hilfe um einen Absatz zum Speichern ergänzt.
+- Zusammen mit 1.3 auf einem Branch gebaut, v1.3 liegt im Archiv.
+- Getestet im Playwright-Chromium mit nachgebauten TMDB- und GitHub-Antworten (Gist-Speicher im Test): falscher Token (401-Meldung), Gist wird privat angelegt, weder Token noch TMDB-Key im Gist, Spielstand nach Zuganfang und nach dem Legen, Neuladen und Weiterspielen (richtiger Spieler, Karten erhalten), zweites Gerät findet den Gist über den Token und übernimmt Spiel, Namen und gespielte Filme, kein doppelter Gist, offline weiterspielen und danach Hochladen des neueren Stands, Spiel beenden und Spielende löschen den Spielstand, Rückfrage bei neuem Spiel, aussortiertes Bild wandert über den Gist auf das andere Gerät, Schmalansicht (390 px). Keine unerwarteten Konsolenfehler.
+- Nicht getestet: echtes GitHub mit echtem Token (CORS, Fine-grained-Rechte), Handy/Safari, Schließen des Tabs direkt nach einem Zug (keepalive), gleichzeitiges Spielen auf zwei Geräten.
 
 ### 1.3 (05.12.2026)
 - Knopf "Bild unbrauchbar" als kleine Pille unten rechts in der Bildfläche, nur in der Phase `raten` sichtbar (in der Knopfleiste wäre er umgebrochen und hätte das Layout verschoben). Klick öffnet ein Fenster mit Vorschau und "Ist Ben einverstanden?" bzw. "Sind Ben und Cem einverstanden?" (`bildAussortieren`). Bestätigen sperrt das Bild und holt über `rundeStarten(true)` den nächsten Film, der Joker bleibt. Ein Fehlversuch der Zweiten Chance gehörte zum alten Bild und wird zurückgesetzt, der Joker selbst bleibt aktiv.

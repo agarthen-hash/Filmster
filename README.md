@@ -10,6 +10,8 @@ Standbild-Ratespiel mit Zeitstrahl für 2 bis 6 Spieler an einem Bildschirm. Ein
 2. Auf der Startseite bei **TMDB-Key** deinen API-Key (v3) eintragen und speichern. Den Key gibt es kostenlos bei [themoviedb.org](https://www.themoviedb.org/settings/api).
 3. Der Key wird nur im Browser gespeichert (localStorage), nicht im Repo. Jedes Gerät und jeder Browser braucht ihn einmal.
 
+Optional **Speichern in GitHub**: Auf der Startseite einen GitHub-Token mit nur "Gists: Read and write" eintragen, dann liegt der Spielstand zusätzlich in einem privaten Gist und ist auf allen Geräten da. Anleitung steht im Spiel.
+
 Aufs Handy oder Tablet: Link öffnen, dann Teilen → Zum Home-Bildschirm (iPhone) bzw. ⋮ → Zum Startbildschirm (Android).
 
 ## Technik
@@ -18,8 +20,8 @@ Aufs Handy oder Tablet: Link öffnen, dann Teilen → Zum Home-Bildschirm (iPhon
 - `Bilder/`: Schachtelbilder, relativ eingebunden.
 - `Archiv/`: frühere Versionen.
 - `PROJEKT.md`: Regeln, Technik, Änderungen und offene Punkte.
-- Speicherung im Browser unter `filmster_v1` (Einstellungen, Spielernamen, gespielte Filme, TMDB-Key).
+- Speicherung im Browser unter `filmster_v1` (Einstellungen, Spielernamen, gespielte Filme, aussortierte Bilder, angefangenes Spiel, TMDB-Key, GitHub-Token), optional zusätzlich im privaten Gist.
 
-Das Repo ist öffentlich: **nie einen API-Key in den Code schreiben.**
+Das Repo ist öffentlich: **nie einen API-Key oder Token in den Code schreiben.**
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.

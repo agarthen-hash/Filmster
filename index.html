@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Filmster v1.3</title>
+<title>Filmster v1.4</title>
 <style>
 /* ═══════════════════════════════════════════════════════════
    adrian-design · tokens (v2) · Theme chrome, nur Dunkel
@@ -137,6 +137,16 @@ input[type=text]:focus, input[type=number]:focus, input[type=password]:focus { o
 .key-status { margin-top: var(--sp-2); }
 .key-status.ok { color: var(--st-gruen); }
 .key-status.fehler { color: var(--st-rot); }
+.gh-hilfe { margin: var(--sp-2) 0 0; padding-left: var(--sp-5); }
+.gh-hilfe li { margin-bottom: var(--sp-1); }
+.gh-hilfe a { color: var(--accent); }
+/* Angefangenes Spiel (Weiterspielen) */
+.laufend-card { margin-bottom: var(--sp-4); display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; border-color: var(--accent); }
+.laufend-card .lc-text { flex: 1 1 240px; }
+.laufend-card h2 { margin-bottom: var(--sp-1); }
+.cloud-status { font-size: var(--fs-xs); color: var(--text-2); }
+.cloud-status.ok { color: var(--st-gruen); }
+.cloud-status.fehler { color: var(--st-rot); }
 [hidden] { display: none !important; }
 .trenn { border-top: 1px solid var(--line); margin: var(--sp-4) 0 var(--sp-3); }
 code { font-family: var(--font-mono); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 1px 6px; }
@@ -470,6 +480,7 @@ body.zieht, body.zieht * { cursor: grabbing !important; user-select: none; }
 <header class="topbar">
   <div class="tb-titel">Filmster</div>
   <div class="tb-aktionen">
+    <span class="cloud-status" id="cloudStatus" hidden></span>
     <button class="link-btn" id="btnBeenden" hidden>Spiel beenden</button>
     <button class="small" id="btnHilfe">Hilfe</button>
   </div>
@@ -484,6 +495,14 @@ body.zieht, body.zieht * { cursor: grabbing !important; user-select: none; }
    <!-- Start -->
    <section id="scrStart" class="tray">
     <h1>Neues Spiel</h1>
+    <div class="card laufend-card" id="laufendCard" hidden>
+      <div class="lc-text">
+        <h2>Angefangenes Spiel</h2>
+        <p class="meta" id="laufendInfo"></p>
+      </div>
+      <button class="small danger" id="btnLaufendWeg" type="button">Verwerfen</button>
+      <button class="primary" id="btnWeiterspielen" type="button">Weiterspielen</button>
+    </div>
     <div id="keyHinweis" class="banner" hidden>
       <svg class="ic" aria-hidden="true"><use href="#i-warn"></use></svg>
       <span>Kein TMDB-Key eingetragen. Trag ihn unten bei <b>TMDB-Key</b> ein, er wird nur in diesem Browser gespeichert.</span>
@@ -523,8 +542,34 @@ body.zieht, body.zieht * { cursor: grabbing !important; user-select: none; }
       </div>
       <p class="meta key-status" id="keyStatus"></p>
     </div>
+    <div class="card key-card" id="ghCard" hidden>
+      <h2>Speichern in GitHub</h2>
+      <div class="key-zeile">
+        <input type="password" id="fGh" autocomplete="off" spellcheck="false" placeholder="GitHub-Token (nur Gist-Rechte)" aria-label="GitHub-Token">
+        <button class="small" id="btnGhZeigen" type="button">Zeigen</button>
+        <button class="small primary" id="btnGhSpeichern" type="button">Speichern</button>
+        <button class="small danger" id="btnGhEntfernen" type="button">Entfernen</button>
+      </div>
+      <p class="meta key-status" id="ghStatus"></p>
+      <div class="aktionen" style="margin-top:var(--sp-2)">
+        <button class="small" id="btnGhAbgleich" type="button">Jetzt abgleichen</button>
+        <button class="link-btn" id="btnGhZu" type="button">Schließen</button>
+      </div>
+      <details class="meta mt">
+        <summary>So legst du den Token an</summary>
+        <ol class="gh-hilfe">
+          <li>Auf GitHub <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">einen neuen Fine-grained Token anlegen</a> (Settings → Developer settings → Personal access tokens → Fine-grained tokens).</li>
+          <li>Name z. B. "Filmster", Ablaufdatum nach Wunsch (z. B. 1 Jahr).</li>
+          <li>Repository access: "Public repositories" lassen, Repo-Rechte braucht es keine.</li>
+          <li>Permissions → Account permissions → <b>Gists: Read and write</b>. Sonst nichts anhaken.</li>
+          <li>"Generate token", den Token (beginnt mit github_pat_) kopieren und hier einfügen.</li>
+        </ol>
+        <p class="meta">Der Spielstand landet in einem privaten Gist in deinem Account (Datei filmster-spielstand.json, zu sehen unter gist.github.com). Der Token bleibt nur in diesem Browser, auf jedem Gerät also einmal eintragen. TMDB-Key und Token kommen nicht in den Gist.</p>
+      </details>
+    </div>
     <div id="startMeldung" class="meldung fehler mt" hidden></div>
     <div class="aktionen">
+      <button class="link-btn" id="btnGhOeffnen" type="button">Speichern in GitHub</button>
       <button class="link-btn" id="btnKeyAendern" type="button" hidden>TMDB-Key ändern</button>
       <button class="primary" id="btnStart">Spiel starten</button>
     </div>
@@ -608,9 +653,13 @@ body.zieht, body.zieht * { cursor: grabbing !important; user-select: none; }
 const TMDB_API_KEY = '';
 function apiKey() { return (data.tmdbKey || TMDB_API_KEY).trim(); }
 
-const VERSION = '1.3';
+const VERSION = '1.4';
 const BUILD_DATE = '2026-12-05';
 const CHANGELOG = [
+  { v: '1.4', datum: '05.12.2026', punkte: [
+    'Neu: Ein angefangenes Spiel wird gemerkt. Nach dem Neuladen oder auf einem anderen Gerät steht auf der Startseite "Weiterspielen", mit Karten, Bonus und Runde. Unterbrochen mitten im Zug? Dann gibt es für denselben Spieler ein neues Bild.',
+    'Neu: Speichern in GitHub. Mit einem GitHub-Token (nur Gist-Rechte) landet der Spielstand zusätzlich in einem privaten Gist in deinem Account: Einstellungen, Spielernamen, gespielte Filme, aussortierte Bilder und das angefangene Spiel. Ohne Internet bleibt alles im Browser und wird beim nächsten Abgleich nachgereicht. TMDB-Key und Token kommen nicht in den Gist.'
+  ] },
   { v: '1.3', datum: '05.12.2026', punkte: [
     'Neu: Knopf "Bild unbrauchbar" beim Raten. Erkennt man auf einem Standbild nichts, sortiert ihr es nach einer Rückfrage an die Mitspieler aus. Sofort kommt ein neuer Film, der Joker bleibt dabei unangetastet.',
     'Neu: Aussortierte Bilder sind dauerhaft gesperrt und kommen nie wieder, auch nicht nach dem Zurücksetzen der gespielten Filme. Der Film selbst kann später mit einem anderen Bild wieder drankommen.',
@@ -684,7 +733,12 @@ function standardData() {
     spieler: ['Spieler 1', 'Spieler 2'],
     gespielt: [],
     gesperrt: [], // aussortierte Standbilder: { pfad, id, titel, jahr }
-    tmdbKey: ''
+    tmdbKey: '',
+    ghToken: '',   // GitHub-Token nur für den Gist, bleibt in diesem Browser
+    gistId: '',
+    geaendert: 0,  // Zeitstempel der letzten Änderung (für den Abgleich mit dem Gist)
+    resetAm: 0,    // wann "Gespielte Filme" zuletzt zurückgesetzt wurde
+    laufend: null  // angefangenes Spiel (siehe spielMerken)
   };
 }
 
@@ -722,10 +776,13 @@ function load() {
       e.siegKarten = zahl(e.siegKarten, 3, 30, 10);
       if (Array.isArray(j.spieler) && j.spieler.length >= 2 && j.spieler.length <= 6) d.spieler = j.spieler.map(String);
       if (Array.isArray(j.gespielt)) d.gespielt = j.gespielt.filter(Number.isInteger);
-      if (Array.isArray(j.gesperrt)) d.gesperrt = j.gesperrt
-        .filter(x => x && typeof x.pfad === 'string' && x.pfad.startsWith('/'))
-        .map(x => ({ pfad: x.pfad, id: Number.isInteger(x.id) ? x.id : 0, titel: String(x.titel || '?'), jahr: Number.isInteger(x.jahr) ? x.jahr : 0 }));
+      if (Array.isArray(j.gesperrt)) d.gesperrt = gesperrtPruefen(j.gesperrt);
       d.tmdbKey = typeof j.tmdbKey === 'string' ? j.tmdbKey.trim() : '';
+      d.ghToken = typeof j.ghToken === 'string' ? j.ghToken.trim() : '';
+      d.gistId = typeof j.gistId === 'string' ? j.gistId : '';
+      d.geaendert = Number.isFinite(j.geaendert) ? j.geaendert : 0;
+      d.resetAm = Number.isFinite(j.resetAm) ? j.resetAm : 0;
+      d.laufend = laufendPruefen(j.laufend);
       data = d;
     }
   } catch (e) { /* ohne gespeicherte Daten starten */ }
@@ -733,9 +790,215 @@ function load() {
   gesperrtSet = new Set(data.gesperrt.map(x => x.pfad));
   startSpieler = data.spieler.slice();
 }
-function save() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { /* Speicher voll oder gesperrt */ }
+// nurLokal: nichts geändert, nur den Stand sichern (kein neuer Zeitstempel, kein Upload)
+function gesperrtPruefen(liste) {
+  return liste
+    .filter(x => x && typeof x.pfad === 'string' && x.pfad.startsWith('/'))
+    .map(x => ({ pfad: x.pfad, id: Number.isInteger(x.id) ? x.id : 0, titel: String(x.titel || '?'), jahr: Number.isInteger(x.jahr) ? x.jahr : 0 }));
 }
+function save(nurLokal) {
+  if (!nurLokal) data.geaendert = Date.now();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { /* Speicher voll oder gesperrt */ }
+  if (!nurLokal) cloudPlanen();
+}
+// Gespeichertes angefangenes Spiel prüfen (aus localStorage oder Gist), sonst null
+function laufendPruefen(l) {
+  if (!l || typeof l !== 'object' || !Array.isArray(l.spieler)) return null;
+  if (l.spieler.length < 2 || l.spieler.length > 6) return null;
+  const spieler = l.spieler.map(sp => ({
+    name: String(sp && sp.name || '?').slice(0, 20),
+    bonus: zahl(sp && sp.bonus, 0, 999, 0),
+    karten: (sp && Array.isArray(sp.karten) ? sp.karten : [])
+      .filter(k => k && Number.isInteger(k.id) && Number.isFinite(k.jahr))
+      .map(k => ({ id: k.id, titel: String(k.titel || '?'), orig: String(k.orig || ''), jahr: k.jahr }))
+  }));
+  const e = l.einstellungen || {};
+  return {
+    spieler: spieler,
+    am: zahl(l.am, 0, spieler.length - 1, 0),
+    runde: zahl(l.runde, 1, 9999, 1),
+    zugFertig: !!l.zugFertig,
+    einstellungen: {
+      minVotes: zahl(e.minVotes, 0, 50000, 3000), jahrVon: zahl(e.jahrVon, 1900, 2100, 1970),
+      jahrBis: zahl(e.jahrBis, 1900, 2100, new Date().getFullYear()), siegKarten: zahl(e.siegKarten, 3, 30, 10)
+    },
+    gespeichertAm: Number.isFinite(l.gespeichertAm) ? l.gespeichertAm : 0
+  };
+}
+// Stand aus dem Gist: gespielte Filme werden vereinigt, alles andere (Einstellungen, Namen, aussortierte Bilder,
+// angefangenes Spiel) kommt vom neueren Stand. So bleibt auch ein Freigeben auf einem anderen Gerät erhalten.
+// Spielstand merken. Am Zuganfang (zugFertig = false) geht es beim Fortsetzen mit demselben Spieler weiter,
+// nach dem Legen (zugFertig = true) mit dem nächsten.
+function spielMerken(zugFertig) {
+  if (!spiel || spiel.startet) return;
+  data.laufend = {
+    spieler: spiel.spieler.map(sp => ({ name: sp.name, bonus: sp.bonus, karten: sp.karten.map(k => kartenObjekt(k)) })),
+    am: spiel.am, runde: spiel.runde, zugFertig: !!zugFertig,
+    einstellungen: Object.assign({}, data.einstellungen),
+    gespeichertAm: Date.now()
+  };
+  save();
+}
+function spielVergessen() {
+  if (!data.laufend) return;
+  data.laufend = null;
+  save();
+}
+
+// ── Speichern in GitHub (privater Gist) ────────────────────
+// Der Token liegt nur im localStorage (data.ghToken). In den Gist kommen nur Einstellungen,
+// Spielernamen, gespielte Filme und das angefangene Spiel, nie der TMDB-Key oder der Token.
+const GH_API = 'https://api.github.com';
+const GIST_DATEI = 'filmster-spielstand.json';
+const GIST_TEXT = 'Filmster Spielstand (wird vom Spiel geschrieben)';
+const cloud = { timer: null, laeuft: false, nochmal: false, status: '', art: '', zeit: 0 };
+
+async function gh(pfad, methode, body, keepalive) {
+  let r;
+  try {
+    r = await fetch(GH_API + pfad, {
+      method: methode || 'GET',
+      headers: {
+        'Authorization': 'Bearer ' + data.ghToken,
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Content-Type': 'application/json'
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      keepalive: !!keepalive,
+      cache: 'no-store'
+    });
+  } catch (e) { throw new Error('Keine Verbindung zu GitHub. Gespeichert ist nur in diesem Browser.'); }
+  if (r.status === 401) throw new Error('GitHub lehnt den Token ab (401). Abgelaufen oder falsch kopiert?');
+  if (r.status === 403) throw new Error('Der Token darf keine Gists schreiben (403). Rechte "Gists: Read and write" prüfen.');
+  if (r.status === 404) { const e = new Error('Nicht gefunden (404).'); e.nichtDa = true; throw e; }
+  if (!r.ok) throw new Error('GitHub-Fehler ' + r.status + '.');
+  return r.status === 204 ? null : r.json();
+}
+function cloudInhalt() {
+  return JSON.stringify({
+    app: 'filmster', format: 1, geaendert: data.geaendert, resetAm: data.resetAm,
+    einstellungen: data.einstellungen, spieler: data.spieler, gespielt: data.gespielt, gesperrt: data.gesperrt, laufend: data.laufend
+  }, null, 1);
+}
+async function gistLesen(g) {
+  const f = g && g.files && g.files[GIST_DATEI];
+  if (!f) return null;
+  let txt = f.content;
+  if (f.truncated && f.raw_url) txt = await (await fetch(f.raw_url, { cache: 'no-store' })).text();
+  try { return JSON.parse(txt); } catch (e) { return null; }
+}
+// Gist suchen: erst über die gemerkte ID, sonst in der Liste der eigenen Gists nach der Datei
+async function gistFinden() {
+  if (data.gistId) {
+    try { return await gh('/gists/' + data.gistId); }
+    catch (e) { if (!e.nichtDa) throw e; data.gistId = ''; }
+  }
+  for (let seite = 1; seite <= 5; seite++) {
+    const liste = await gh('/gists?per_page=100&page=' + seite);
+    const treffer = (liste || []).find(g => g.files && g.files[GIST_DATEI]);
+    if (treffer) { data.gistId = treffer.id; return gh('/gists/' + treffer.id); }
+    if (!liste || liste.length < 100) break;
+  }
+  return null;
+}
+async function gistAnlegen() {
+  const g = await gh('/gists', 'POST', { description: GIST_TEXT, public: false, files: { [GIST_DATEI]: { content: cloudInhalt() } } });
+  data.gistId = g.id;
+  save(true);
+}
+// Stand aus dem Gist mit dem lokalen zusammenführen. Der neuere Stand gewinnt, gespielte Filme
+// werden vereinigt (außer einer der beiden wurde danach zurückgesetzt). Rückgabe: ob der Gist neu geschrieben werden muss.
+function zusammenfuehren(f) {
+  if (!f || f.app !== 'filmster') return true;
+  const fGespielt = Array.isArray(f.gespielt) ? f.gespielt.filter(Number.isInteger) : [];
+  const fReset = Number.isFinite(f.resetAm) ? f.resetAm : 0;
+  const fZeit = Number.isFinite(f.geaendert) ? f.geaendert : 0;
+  let hochladen = false;
+  if (fReset === data.resetAm) {
+    const vorher = data.gespielt.length;
+    fGespielt.forEach(id => { if (!gespieltSet.has(id)) { gespieltSet.add(id); data.gespielt.push(id); } });
+    if (data.gespielt.length > fGespielt.length || data.gespielt.length > vorher && fZeit < data.geaendert) hochladen = true;
+  } else if (fReset > data.resetAm) {
+    data.resetAm = fReset; data.gespielt = fGespielt.slice(); gespieltSet = new Set(data.gespielt);
+  } else hochladen = true;
+  if (fZeit > data.geaendert) {
+    const d = standardData();
+    Object.assign(d.einstellungen, f.einstellungen || {});
+    const e = d.einstellungen;
+    data.einstellungen = {
+      minVotes: zahl(e.minVotes, 0, 50000, 3000), jahrVon: zahl(e.jahrVon, 1900, 2100, 1970),
+      jahrBis: zahl(e.jahrBis, 1900, 2100, new Date().getFullYear()), siegKarten: zahl(e.siegKarten, 3, 30, 10)
+    };
+    if (Array.isArray(f.spieler) && f.spieler.length >= 2 && f.spieler.length <= 6) {
+      data.spieler = f.spieler.map(String);
+      if (!spiel) startSpieler = data.spieler.slice();
+    }
+    if (Array.isArray(f.gesperrt)) { data.gesperrt = gesperrtPruefen(f.gesperrt); gesperrtSet = new Set(data.gesperrt.map(x => x.pfad)); }
+    data.laufend = laufendPruefen(f.laufend);
+    data.geaendert = fZeit;
+  } else if (fZeit < data.geaendert) hochladen = true;
+  save(true);
+  return hochladen;
+}
+// Beim Start und nach dem Eintragen des Tokens: Gist holen (oder anlegen) und abgleichen
+async function cloudLaden() {
+  if (!data.ghToken || cloud.laeuft) return;
+  cloud.laeuft = true;
+  cloudMelden('Gleiche mit GitHub ab …', '');
+  try {
+    const g = await gistFinden();
+    if (!g) { await gistAnlegen(); cloudMelden('Neuen privaten Gist angelegt und gespeichert.', 'ok'); }
+    else {
+      const f = await gistLesen(g);
+      save(true);
+      if (zusammenfuehren(f)) await gh('/gists/' + data.gistId, 'PATCH', { files: { [GIST_DATEI]: { content: cloudInhalt() } } });
+      cloudMelden('Mit GitHub abgeglichen.', 'ok');
+    }
+  } catch (e) {
+    cloudMelden(e.message, 'fehler');
+  } finally {
+    cloud.laeuft = false;
+    if (!$('scrStart').hidden) startRendern();
+    if (cloud.nochmal) { cloud.nochmal = false; cloudSchreiben(); }
+  }
+}
+function cloudPlanen() {
+  if (!data.ghToken) return;
+  clearTimeout(cloud.timer);
+  cloud.timer = setTimeout(cloudSchreiben, 1500);
+}
+async function cloudSchreiben(keepalive) {
+  clearTimeout(cloud.timer); cloud.timer = null;
+  if (!data.ghToken) return;
+  if (cloud.laeuft) { cloud.nochmal = true; return; }
+  cloud.laeuft = true;
+  try {
+    if (!data.gistId) { const g = await gistFinden(); if (!g) { await gistAnlegen(); return; } save(true); }
+    await gh('/gists/' + data.gistId, 'PATCH', { files: { [GIST_DATEI]: { content: cloudInhalt() } } }, keepalive);
+    cloudMelden('In GitHub gespeichert.', 'ok');
+  } catch (e) {
+    if (e.nichtDa) data.gistId = '';
+    cloudMelden(e.message, 'fehler');
+  } finally {
+    cloud.laeuft = false;
+    if (cloud.nochmal) { cloud.nochmal = false; cloudPlanen(); }
+  }
+}
+function cloudMelden(text, art) {
+  cloud.status = text; cloud.art = art; cloud.zeit = Date.now();
+  const c = $('cloudStatus');
+  c.hidden = !data.ghToken;
+  c.className = 'cloud-status' + (art ? ' ' + art : '');
+  const uhr = new Date(cloud.zeit).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  c.textContent = art === 'ok' ? 'GitHub ✓ ' + uhr : art === 'fehler' ? 'GitHub: nur lokal' : 'GitHub …';
+  c.title = text;
+  if (!$('ghCard').hidden) ghRendern();
+}
+// Beim Schließen oder Wegwechseln des Tabs Ausstehendes noch losschicken
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && cloud.timer) cloudSchreiben(true);
+});
 function markGespielt(film) {
   if (gespieltSet.has(film.id)) return;
   gespieltSet.add(film.id);
@@ -791,6 +1054,7 @@ function hilfeOeffnen() {
     '<li><b>Bild unbrauchbar:</b> Erkennt man gar nichts, sortiert ihr das Bild mit dem Knopf unten rechts im Bild aus, wenn die Mitspieler einverstanden sind. Es kommt nie wieder, ihr bekommt sofort einen neuen Film und der Joker bleibt erhalten. Freigeben geht auf der Startseite unter Einstellungen.</li>' +
     '<li><b>Filmauswahl:</b> Nur Filme mit genug TMDB-Stimmen im gewählten Zeitraum. Bereits gespielte Filme kommen nicht nochmal, bis du sie zurücksetzt.</li>' +
     '</ul>' +
+    '<p class="meta">Ein angefangenes Spiel wird automatisch gemerkt, auf der Startseite geht es mit "Weiterspielen" weiter. Mit "Speichern in GitHub" (unten auf der Startseite) liegt der Stand zusätzlich in einem privaten Gist und ist auf allen Geräten mit Token da.</p>' +
     '<p class="meta">Den TMDB-Key trägst du auf der Startseite bei "TMDB-Key" ein. Er bleibt nur in diesem Browser gespeichert, auf jedem Gerät also einmal eintragen.</p>' +
     log;
   modalOeffnen('So geht Filmster', html, [{ label: 'Schließen', cls: 'primary' }]);
@@ -928,6 +1192,45 @@ function startRendern() {
   $('gesperrtInfo').textContent = 'Aussortierte Bilder: ' + data.gesperrt.length;
   $('btnGesperrt').disabled = data.gesperrt.length === 0;
   spielerListeRendern();
+  const l = data.laufend;
+  $('laufendCard').hidden = !l;
+  if (l) $('laufendInfo').textContent = laufendText(l);
+  $('btnWeiterspielen').disabled = !keyDa;
+  $('ghCard').hidden = !ghOffen;
+  $('btnGhOeffnen').hidden = ghOffen;
+  $('btnGhOeffnen').textContent = data.ghToken ? 'GitHub-Speicher' : 'Speichern in GitHub';
+  if (ghOffen) ghRendern();
+}
+// ── GitHub-Token (nur localStorage) ────────────────────────
+let ghOffen = false;
+function ghRendern(text, art) {
+  const t = data.ghToken;
+  if (document.activeElement !== $('fGh')) $('fGh').value = t;
+  $('btnGhEntfernen').disabled = !t;
+  $('btnGhAbgleich').disabled = !t;
+  const st = $('ghStatus');
+  if (!text && t && cloud.status) { text = cloud.status; art = cloud.art; }
+  st.className = 'meta key-status' + (art ? ' ' + art : '');
+  st.textContent = text || (t
+    ? 'Token gespeichert in diesem Browser (endet auf …' + t.slice(-4) + ').'
+    : 'Mit einem GitHub-Token wird der Spielstand zusätzlich in einem privaten Gist gespeichert, auch für andere Geräte. Ohne Token bleibt alles nur in diesem Browser.');
+}
+async function ghSpeichern() {
+  const neu = $('fGh').value.trim();
+  if (!neu) { ghRendern('Bitte erst einen Token eintragen.', 'fehler'); return; }
+  if (neu !== data.ghToken) data.gistId = '';
+  data.ghToken = neu;
+  save(true);
+  await cloudLaden();
+}
+async function ghEntfernen() {
+  if (!await frage('GitHub-Token entfernen?', 'Der Token wird aus diesem Browser gelöscht. Der Gist auf GitHub bleibt bestehen, gespeichert wird ab jetzt nur noch hier im Browser.', 'Entfernen', true)) return;
+  data.ghToken = ''; data.gistId = '';
+  cloud.status = ''; cloud.art = '';
+  clearTimeout(cloud.timer); cloud.timer = null;
+  save(true);
+  $('cloudStatus').hidden = true;
+  startRendern();
 }
 // ── TMDB-Key (nur localStorage) ────────────────────────────
 let keyOffen = false;
@@ -997,6 +1300,7 @@ function startMeldung(text) {
 
 async function spielStarten() {
   if (spiel && spiel.startet) return;
+  if (data.laufend && !await frage('Neues Spiel starten?', 'Das angefangene Spiel wird dabei verworfen.', 'Neues Spiel', true)) return;
   keyOffen = false;
   startMeldung('');
   einstellungenLesen();
@@ -1033,6 +1337,34 @@ async function spielStarten() {
   }
 }
 
+// Angefangenes Spiel fortsetzen: Karten, Bonus, Runde und wer dran ist kommen zurück, das Bild ist neu
+async function spielFortsetzen() {
+  const l = data.laufend;
+  if (!l || (spiel && spiel.startet)) return;
+  if (apiKey() === '') { startMeldung('Zum Weiterspielen braucht es den TMDB-Key.'); return; }
+  startMeldung('');
+  data.einstellungen = Object.assign({}, l.einstellungen);
+  const s = {
+    spieler: l.spieler.map(sp => ({ name: sp.name, bonus: sp.bonus, karten: sp.karten.map(k => kartenObjekt(k)) })),
+    am: l.am, runde: l.runde, phase: 'laden', film: null, bildUrl: '', ergebnis: null, neueKarteId: null, fehlerText: '',
+    pool: [], seiten: new Set(), totalSeiten: 0, imSpiel: new Set(), vorlauf: null, startet: true
+  };
+  s.spieler.forEach(sp => sp.karten.forEach(k => s.imSpiel.add(k.id)));
+  spiel = s;
+  vorlaufStarten(s);
+  s.startet = false;
+  zeigeScreen('spiel');
+  if (l.zugFertig) weiterschalten();
+  else await rundeStarten();
+}
+function laufendText(l) {
+  const wer = l.spieler[l.am];
+  const nach = l.zugFertig ? l.spieler[(l.am + 1) % l.spieler.length] : wer;
+  const stand = l.spieler.map(sp => sp.name + ' ' + sp.karten.length + (sp.bonus ? '+' + sp.bonus : '')).join(' · ');
+  const wann = l.gespeichertAm ? ' · gespeichert ' + new Date(l.gespeichertAm).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  return 'Runde ' + l.runde + ', ' + nach.name + ' ist dran. Karten: ' + stand + wann;
+}
+
 // ── Spiellogik ─────────────────────────────────────────────
 function kartenObjekt(f) { return { id: f.id, titel: f.titel, orig: f.orig, jahr: f.jahr }; }
 function aktSpieler() { return spiel.spieler[spiel.am]; }
@@ -1041,7 +1373,7 @@ function aktSpieler() { return spiel.spieler[spiel.am]; }
 async function rundeStarten(behalteJoker) {
   const s = spiel;
   s.phase = 'laden'; s.ergebnis = null; s.neueKarteId = null; s.fehlerText = ''; s.ansicht = null; s.platzIndex = null;
-  if (!behalteJoker) { s.joker = null; s.zweiterVersuch = false; s.gesperrt = []; s.neuerZug = true; zugBannerZeigen(aktSpieler().name); }
+  if (!behalteJoker) { s.joker = null; s.zweiterVersuch = false; s.gesperrt = []; s.neuerZug = true; zugBannerZeigen(aktSpieler().name); spielMerken(false); }
   render();
   const r = await s.vorlauf;
   if (spiel !== s) return;
@@ -1160,6 +1492,7 @@ function platzieren(i) {
   }
   spiel.ergebnis = { richtig: richtig, zweiter: !!spiel.zweiterVersuch };
   spiel.phase = 'aufgeloest';
+  spielMerken(true);
   spiel.animLanden = richtig;
   render();
   einmal($('bildbox'), richtig ? 'blitz-ok' : 'blitz-fehler', 1100);
@@ -1173,6 +1506,7 @@ function titelAntwort(gewusst) {
   s.phase = 'weiter';
   if (!gewusst || !s.ergebnis || !s.ergebnis.richtig) { weiterschalten(); return; }
   aktSpieler().bonus++;
+  spielMerken(true);
   // Kurz im Fach zeigen, wo der Bonuspunkt landet, dann zum nächsten Spieler
   if (bonusAnimation()) setTimeout(() => { if (spiel === s) weiterschalten(); }, BONUS_ANIM_MS);
   else weiterschalten();
@@ -1201,6 +1535,7 @@ function weiterschalten() {
 function spielEnde() {
   const s = spiel;
   s.phase = 'ende';
+  spielVergessen();
   const liste = s.spieler.map(sp => ({ sp: sp, name: sp.name, karten: sp.karten.length, bonus: sp.bonus, wertung: sp.karten.length + sp.bonus }));
   liste.sort((a, b) => b.wertung - a.wertung || b.karten - a.karten);
   const best = liste[0];
@@ -1646,6 +1981,22 @@ $('btnSpielerPlus').addEventListener('click', () => {
   spielerListeRendern();
 });
 $('btnStart').addEventListener('click', spielStarten);
+$('btnWeiterspielen').addEventListener('click', spielFortsetzen);
+$('btnLaufendWeg').addEventListener('click', async () => {
+  if (!await frage('Angefangenes Spiel verwerfen?', 'Der Spielstand wird gelöscht, auch im GitHub-Speicher. Das lässt sich nicht rückgängig machen.', 'Verwerfen', true)) return;
+  spielVergessen();
+  startRendern();
+});
+$('btnGhOeffnen').addEventListener('click', () => { ghOffen = true; startRendern(); if (!data.ghToken) $('fGh').focus(); });
+$('btnGhZu').addEventListener('click', () => { ghOffen = false; startRendern(); });
+$('btnGhSpeichern').addEventListener('click', ghSpeichern);
+$('btnGhEntfernen').addEventListener('click', ghEntfernen);
+$('btnGhAbgleich').addEventListener('click', cloudLaden);
+$('btnGhZeigen').addEventListener('click', () => {
+  const f = $('fGh'), zeigen = f.type === 'password';
+  f.type = zeigen ? 'text' : 'password';
+  $('btnGhZeigen').textContent = zeigen ? 'Verbergen' : 'Zeigen';
+});
 $('btnOeffnen').addEventListener('click', () => {
   $('box').classList.add('offen');
   setTimeout(() => { const f = $('spielerListe').querySelector('input'); if (f) f.focus(); }, 1000);
@@ -1655,7 +2006,7 @@ $('btnNeu').addEventListener('click', () => { spiel = null; zeigeScreen('start')
 $('btnGespieltReset').addEventListener('click', async () => {
   const ok = await frage('Gespielte Filme zurücksetzen?', 'Danach können alle Filme wieder drankommen. Das lässt sich nicht rückgängig machen.', 'Zurücksetzen', true);
   if (!ok) return;
-  data.gespielt = []; gespieltSet = new Set(); save();
+  data.gespielt = []; gespieltSet = new Set(); data.resetAm = Date.now(); save();
   startRendern();
 });
 $('btnGesperrt').addEventListener('click', gesperrtOeffnen);
@@ -1664,6 +2015,7 @@ $('btnBeenden').addEventListener('click', async () => {
   const ok = await frage('Spiel beenden?', 'Der aktuelle Spielstand geht verloren.', 'Beenden', true);
   if (!ok) return;
   spiel = null;
+  spielVergessen();
   zeigeScreen('start');
 });
 $('overlay').addEventListener('click', ev => { if (ev.target === $('overlay')) modalSchliessen(false); });
@@ -1672,6 +2024,7 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('over
 // ── Start ──────────────────────────────────────────────────
 load();
 zeigeScreen('start');
+if (data.ghToken) cloudLaden();
 </script>
 </body>
 </html>
