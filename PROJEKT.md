@@ -1,13 +1,15 @@
 # Filmster – Projektstand
 
-Stand: 01.11.2026 · Version 1.0 · Datei: `filmster_v1.0_span1.html`
+Stand: 05.12.2026 · Version 1.1 · Datei: `index.html`
+
+Repo: `agarthen-hash/Filmster` (öffentlich), Branch `main`. Gespielt wird über GitHub Pages: https://agarthen-hash.github.io/Filmster/. Gearbeitet wird nur noch im Repo, nicht mehr lokal.
 
 ## Ordner
 
-- Hauptordner: nur die aktuelle Version plus diese Datei.
-- `Archiv/`: frühere Versionen (aktuell v0.1, v0.2 und v0.5 bis v0.8; v0.3 und v0.4 fehlen, weil sie in der Datei selbst weiterentwickelt wurden, bevor sie archiviert werden konnten. Künftig zuerst archivieren, dann ändern). Bei jedem Versionssprung wird die vorherige Datei dorthin verschoben.
+- Hauptordner: `index.html` (immer die aktuelle Version, Name fest wegen GitHub Pages), `README.md` und diese Datei.
+- `Archiv/`: frühere Versionen (aktuell v0.1, v0.2 und v0.5 bis v0.8; v0.3 und v0.4 fehlen, weil sie in der Datei selbst weiterentwickelt wurden, bevor sie archiviert werden konnten. Künftig zuerst archivieren, dann ändern). Bei jedem Versionssprung wird die vorherige Version dorthin kopiert (`filmster_vX.Y.html`), `index.html` bleibt im Hauptordner. v1.0 liegt dort als `filmster_v1.0_span1.html`.
 - `Bilder/`: `box-zu.jpg` (geschlossene Schachtel) und `box-offen.jpg` (offene Schachtel mit leerem Einsatz in der Mitte), beide 1672x941, von ChatGPT erzeugt. In `Bilder/Original/` liegen die PNG-Originale.
-- Die HTML-Datei lädt die Bilder relativ aus `Bilder/`. Beim Weitergeben Datei und Ordner zusammen mitnehmen.
+- Die HTML-Datei lädt die Bilder relativ aus `Bilder/`. Auf GitHub Pages passt das automatisch.
 
 ## Idee
 
@@ -17,10 +19,10 @@ Standbild-Ratespiel mit Zeitstrahl (ähnlich Hitster, nur mit Filmen). Ein Stand
 
 - Eine einzige HTML-Datei mit CSS und JavaScript (Vanilla, kein Framework), läuft im Browser.
 - Filmdaten und Bilder kommen von TMDB (`api.themoviedb.org/3`, Bilder `image.tmdb.org/t/p/w1280`). Es braucht Internet.
-- TMDB-API-Key (v3) steht im Klartext oben im Skript bei `TMDB_API_KEY`. Die Datei deshalb nicht weitergeben.
+- TMDB-API-Key (v3): wird im Spiel auf der Startseite (Karte "TMDB-Key") eingetragen und nur im localStorage des Browsers gespeichert (`data.tmdbKey`). Jedes Gerät braucht ihn einmal. Die Konstante `TMDB_API_KEY` im Code bleibt leer (nur Rückfall, Repo ist öffentlich). **Nie einen Key committen**, vor jedem Push prüfen.
 - Pflichthinweis zu TMDB steht im Footer.
 - Design: Adrians Design-System, Theme "chrome" (dunkel, Akzent Lila `#D9B8FF`).
-- Speicherung: `localStorage`, Schlüssel `filmster_v1`. Gespeichert werden Einstellungen, Spielernamen und die Liste bereits gespielter Film-IDs.
+- Speicherung: `localStorage`, Schlüssel `filmster_v1`. Gespeichert werden Einstellungen, Spielernamen, die Liste bereits gespielter Film-IDs, der Ton-Schalter und der TMDB-Key.
 
 ## Spielregeln (wie umgesetzt)
 
@@ -50,6 +52,11 @@ Standbild-Ratespiel mit Zeitstrahl (ähnlich Hitster, nur mit Filmen). Ein Stand
 - Phasen im Spiel: `laden` → `raten` → `aufgeloest` → `weiter` (plus `fehler` mit "Erneut versuchen").
 
 ## Änderungen
+
+### 1.1 (05.12.2026)
+- Umzug auf GitHub Pages: Hauptdatei heißt jetzt `index.html` im Root, v1.0 ins `Archiv/` verschoben. `README.md` neu.
+- TMDB-Key im Spiel: Karte "TMDB-Key" auf der Startseite mit Feld (verdeckt, "Zeigen"), "Speichern" (prüft den Key gleich mit `/configuration` bei TMDB und meldet Erfolg oder 401) und "Entfernen" (mit Rückfrage). Ist ein Key gespeichert, ist die Karte zu und neben "Spiel starten" steht "TMDB-Key ändern", damit der Start-Knopf ohne Scrollen sichtbar bleibt. Hinweis-Banner, Fehlermeldung bei 401 und Hilfe-Text angepasst. `load()` übernimmt `tmdbKey` sanft (fehlt er, bleibt er leer).
+- Getestet im Playwright-Chromium über einen lokalen Webserver mit nachgebauten TMDB-Antworten: Banner ohne Key, falscher Key (401-Meldung), richtiger Key, Speichern über Neuladen, Zeigen/Verbergen, Entfernen, Spielstart mit gespeichertem Key bis zum ersten Bild, Schmalansicht. Keine Konsolenfehler. Nicht getestet: echter TMDB-Key und echtes Spiel, die Seite auf GitHub Pages selbst (Pages musst du erst einschalten), Handy.
 
 ### 1.0 (01.11.2026)
 - Inhaltlich identisch mit 0.8, nur als erste vollständige Version gekennzeichnet (Versionsnummer, Titel, CHANGELOG). Von Adrian als "wirklich gut" abgenommen.
@@ -99,6 +106,8 @@ Standbild-Ratespiel mit Zeitstrahl (ähnlich Hitster, nur mit Filmen). Ein Stand
 - Prototyp mit allem oben Beschriebenen.
 
 ## Offen / Ideen
+
+- GitHub Pages einschalten (Settings → Pages → Deploy from a branch → `main` / `(root)`) und dort einmal mit echtem Key spielen.
 
 - Echtes Spiel mit TMDB durchspielen und Rückmeldungen einarbeiten.
 - Ggf. Bildhöhe auf kleinen Fenstern anpassen (Auflösung kann dort aus dem Sichtfeld rutschen).
