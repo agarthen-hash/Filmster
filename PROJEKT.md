@@ -1,13 +1,13 @@
 # Filmster – Projektstand
 
-Stand: 05.12.2026 · Version 1.1 · Datei: `index.html`
+Stand: 05.12.2026 · Version 1.2 · Datei: `index.html`
 
 Repo: `agarthen-hash/Filmster` (öffentlich), Branch `main`. Gespielt wird über GitHub Pages: https://agarthen-hash.github.io/Filmster/. Gearbeitet wird nur noch im Repo, nicht mehr lokal.
 
 ## Ordner
 
 - Hauptordner: `index.html` (immer die aktuelle Version, Name fest wegen GitHub Pages), `README.md` und diese Datei.
-- `Archiv/`: frühere Versionen (aktuell v0.1, v0.2 und v0.5 bis v0.8; v0.3 und v0.4 fehlen, weil sie in der Datei selbst weiterentwickelt wurden, bevor sie archiviert werden konnten. Künftig zuerst archivieren, dann ändern). Bei jedem Versionssprung wird die vorherige Version dorthin kopiert (`filmster_vX.Y.html`), `index.html` bleibt im Hauptordner. v1.0 liegt dort als `filmster_v1.0_span1.html`.
+- `Archiv/`: frühere Versionen (aktuell v0.1, v0.2, v0.5 bis v0.8, v1.0 und v1.1; v0.3 und v0.4 fehlen, weil sie in der Datei selbst weiterentwickelt wurden, bevor sie archiviert werden konnten. Künftig zuerst archivieren, dann ändern). Bei jedem Versionssprung wird die vorherige Version dorthin kopiert (`filmster_vX.Y.html`), `index.html` bleibt im Hauptordner. v1.0 liegt dort als `filmster_v1.0_span1.html`.
 - `Bilder/`: `box-zu.jpg` (geschlossene Schachtel) und `box-offen.jpg` (offene Schachtel mit leerem Einsatz in der Mitte), beide 1672x941, von ChatGPT erzeugt. In `Bilder/Original/` liegen die PNG-Originale.
 - Die HTML-Datei lädt die Bilder relativ aus `Bilder/`. Auf GitHub Pages passt das automatisch.
 
@@ -22,12 +22,12 @@ Standbild-Ratespiel mit Zeitstrahl (ähnlich Hitster, nur mit Filmen). Ein Stand
 - TMDB-API-Key (v3): wird im Spiel auf der Startseite (Karte "TMDB-Key") eingetragen und nur im localStorage des Browsers gespeichert (`data.tmdbKey`). Jedes Gerät braucht ihn einmal. Die Konstante `TMDB_API_KEY` im Code bleibt leer (nur Rückfall, Repo ist öffentlich). **Nie einen Key committen**, vor jedem Push prüfen.
 - Pflichthinweis zu TMDB steht im Footer.
 - Design: Adrians Design-System, Theme "chrome" (dunkel, Akzent Lila `#D9B8FF`).
-- Speicherung: `localStorage`, Schlüssel `filmster_v1`. Gespeichert werden Einstellungen, Spielernamen, die Liste bereits gespielter Film-IDs, der Ton-Schalter und der TMDB-Key.
+- Speicherung: `localStorage`, Schlüssel `filmster_v1`. Gespeichert werden Einstellungen, Spielernamen, die Liste bereits gespielter Film-IDs und der TMDB-Key. (Der frühere Ton-Schalter `ton` wird seit 1.2 nicht mehr gelesen, ein alter Wert im Speicher stört nicht.)
 
 ## Spielregeln (wie umgesetzt)
 
 - 2 bis 6 Spieler, reihum. Jeder startet mit einer Karte (Film mit Jahr und Titel) im Zeitstrahl.
-- Wer dran ist, bekommt ein Standbild und klickt auf die Lücke im Zeitstrahl, in die der Film zeitlich passt.
+- Wer dran ist, bekommt ein Standbild und zieht es in die Lücke im Zeitstrahl, in die der Film zeitlich passt, oder klickt die Lücke an (seit 1.2).
 - Gleiches Jahr wie eine Nachbarkarte zählt als richtig.
 - Richtig: Karte bleibt im Zeitstrahl. Falsch: Karte ist weg.
 - Bonus: Wer den Titel vorher laut genannt hat, bekommt nach der Auflösung per Klick +1 Bonuspunkt, aber nur wenn die Karte richtig einsortiert war (seit 0.7).
@@ -52,6 +52,14 @@ Standbild-Ratespiel mit Zeitstrahl (ähnlich Hitster, nur mit Filmen). Ein Stand
 - Phasen im Spiel: `laden` → `raten` → `aufgeloest` → `weiter` (plus `fehler` mit "Erneut versuchen").
 
 ## Änderungen
+
+### 1.2 (05.12.2026)
+- Töne komplett entfernt (`ton()`, `note()`, `rauschen()`, Knopf "Ton an/aus", Hilfe-Zeile). Adrian fand sie schlecht, gute Töne nur aus Code ohne Anhören sind Glückssache.
+- Drag & Drop (`dragStart/dragMove/dragEnde`, Pointer-Events, also Maus, Stift und Finger): Das Standbild lässt sich ab 6 px Bewegung als kleine Karte (Bild + "?") ziehen. Die Karte schwebt über dem Zeiger, damit die Lücke darunter sichtbar bleibt. Beim Ziehen pulsieren alle Lücken, die Ziel-Lücke öffnet sich auf Kartenbreite ("Hier?"). Ziel wird über die Kartenmitten bestimmt (`zielSuchen`), dadurch springt es nicht, wenn die Lücke aufgeht. Am Rand scrollt der Zeitstrahl automatisch (`randScrollen`). Loslassen ohne Ziel oder Esc: Karte fliegt zurück. Gesperrte Lücken (Zweite Chance) sind kein Ziel. Klick auf eine Lücke geht weiterhin. Auf dem Bild ist `touch-action: none`, damit der Finger zieht statt scrollt.
+- Lücken im Ruhezustand deutlicher (Lila gestrichelt, breiter), Karten im Zeitstrahl mittig.
+- Animationen: Bild blendet weich ein, Schimmer beim Laden, "Am Zug"-Einblendung beim Spielerwechsel (`zugBannerZeigen`), Zeitstrahl fächert sich pro Zug auf, Fach "Am Zug" gleitet rein, Runden-Zahl springt bei neuer Runde, Auflösung fährt hoch, Jahr rattert wie ein Zählwerk (`jahrRollen`), Rahmen leuchtet grün bzw. rot, bei falsch wackelt das Bild, gewonnene Karte landet, Knopfleiste blendet bei neuem Abschnitt ein, Spielende mit gestaffelter Rangliste. Einmal-Animationen über `einmal()` (Klasse wird nach dem Ende entfernt). Bei `prefers-reduced-motion` laufen die CSS-Animationen nicht, Jahr und Landeflug werden übersprungen.
+- Fix nebenbei: Das Hinscrollen zur neuen Karte nutzt nicht mehr `scrollIntoView` (hat den ganzen Einsatz der Box seitlich verschoben, wenn der Zeitstrahl nicht scrollen konnte), sondern scrollt nur den Zeitstrahl.
+- Getestet im Playwright-Chromium mit nachgebauten TMDB-Antworten und Testbildern: Maus-Drag in die richtige Lücke, Klick auf falsche Lücke, Drag ohne Ziel (fliegt zurück), Klick aufs Bild ohne Ziehen (passiert nichts), Spielerwechsel, Zweite Chance per Drag (Lücke gesperrt), 9 Karten mit Auto-Scroll am Rand, Spielende, reduzierte Bewegung, Handy-Ansicht (Pixel 7) mit echtem Touch-Drag über CDP. Keine Konsolenfehler. Nicht getestet: echtes Handy/Tablet, Safari/iOS, echte TMDB-Daten, wie flüssig es auf Adrians Rechner läuft.
 
 ### 1.1 (05.12.2026)
 - Umzug auf GitHub Pages: Hauptdatei heißt jetzt `index.html` im Root, v1.0 ins `Archiv/` verschoben. `README.md` neu.
