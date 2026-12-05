@@ -56,7 +56,7 @@ Standbild-Ratespiel mit Zeitstrahl (ähnlich Hitster, nur mit Filmen). Ein Stand
 ### 1.1 (05.12.2026)
 - Umzug auf GitHub Pages: Hauptdatei heißt jetzt `index.html` im Root, v1.0 ins `Archiv/` verschoben. `README.md` neu.
 - TMDB-Key im Spiel: Karte "TMDB-Key" auf der Startseite mit Feld (verdeckt, "Zeigen"), "Speichern" (prüft den Key gleich mit `/configuration` bei TMDB und meldet Erfolg oder 401) und "Entfernen" (mit Rückfrage). Ist ein Key gespeichert, ist die Karte zu und neben "Spiel starten" steht "TMDB-Key ändern", damit der Start-Knopf ohne Scrollen sichtbar bleibt. Hinweis-Banner, Fehlermeldung bei 401 und Hilfe-Text angepasst. `load()` übernimmt `tmdbKey` sanft (fehlt er, bleibt er leer).
-- Getestet im Playwright-Chromium über einen lokalen Webserver mit nachgebauten TMDB-Antworten: Banner ohne Key, falscher Key (401-Meldung), richtiger Key, Speichern über Neuladen, Zeigen/Verbergen, Entfernen, Spielstart mit gespeichertem Key bis zum ersten Bild, Schmalansicht. Keine Konsolenfehler. Nicht getestet: echter TMDB-Key und echtes Spiel, die Seite auf GitHub Pages selbst (Pages musst du erst einschalten), Handy.
+- Getestet im Playwright-Chromium über einen lokalen Webserver mit nachgebauten TMDB-Antworten: Banner ohne Key, falscher Key (401-Meldung), richtiger Key, Speichern über Neuladen, Zeigen/Verbergen, Entfernen, Spielstart mit gespeichertem Key bis zum ersten Bild, Schmalansicht. Keine Konsolenfehler. Adrian hat Pages am 05.12.2026 eingeschaltet und bestätigt: läuft. Nicht gesondert getestet: Handy.
 
 ### 1.0 (01.11.2026)
 - Inhaltlich identisch mit 0.8, nur als erste vollständige Version gekennzeichnet (Versionsnummer, Titel, CHANGELOG). Von Adrian als "wirklich gut" abgenommen.
@@ -107,7 +107,6 @@ Standbild-Ratespiel mit Zeitstrahl (ähnlich Hitster, nur mit Filmen). Ein Stand
 
 ## Offen / Ideen
 
-- GitHub Pages einschalten (Settings → Pages → Deploy from a branch → `main` / `(root)`) und dort einmal mit echtem Key spielen.
 
 - Echtes Spiel mit TMDB durchspielen und Rückmeldungen einarbeiten.
 - Ggf. Bildhöhe auf kleinen Fenstern anpassen (Auflösung kann dort aus dem Sichtfeld rutschen).
