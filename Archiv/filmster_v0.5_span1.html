@@ -1,0 +1,1058 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filmster v0.5</title>
+<style>
+/* ═══════════════════════════════════════════════════════════
+   adrian-design · tokens (v2) · Theme chrome, nur Dunkel
+   ═══════════════════════════════════════════════════════════ */
+:root,
+:root[data-theme="chrome"] {
+  --bg:        #0D0D0D;
+  --surface:   #161616;
+  --surface-2: #1F1F1F;
+  --line:      #2E2E2E;
+  --text:      #F2F2F2;
+  --text-2:    #A3A3A3;
+  --accent:    #D9B8FF;
+  --accent-ink:#1A0B2E;
+  --brand:     #D9B8FF;
+  --brand-ink: #1A0B2E;
+}
+:root {
+  --st-rot:     #F04438;
+  --st-orange:  #F79009;
+  --st-gruen:   #32D583;
+  --st-violett: #9E77ED;
+  --st-rot-bg:     color-mix(in srgb, var(--st-rot) 16%, var(--surface));
+  --st-orange-bg:  color-mix(in srgb, var(--st-orange) 16%, var(--surface));
+  --st-gruen-bg:   color-mix(in srgb, var(--st-gruen) 16%, var(--surface));
+  --st-violett-bg: color-mix(in srgb, var(--st-violett) 16%, var(--surface));
+
+  --accent-hover: color-mix(in srgb, var(--accent) 88%, #fff);
+  --accent-press: color-mix(in srgb, var(--accent) 80%, #000);
+  --accent-soft:  color-mix(in srgb, var(--accent) 14%, transparent);
+  --focus:        color-mix(in srgb, var(--accent) 70%, transparent);
+
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+          "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 15px; --fs-lg: 17px;
+  --fs-xl: 22px; --fs-2xl: 28px; --fs-3xl: 34px;
+  --fw-reg: 400; --fw-med: 500; --fw-semi: 600; --fw-bold: 700;
+  --lh-tight: 1.2; --lh-base: 1.45;
+
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+
+  --r-sm: 8px; --r-md: 12px; --r-lg: 18px; --r-pill: 999px;
+
+  --sh-1: 0 1px 2px rgba(0,0,0,.4);
+  --sh-2: 0 6px 20px rgba(0,0,0,.45);
+  --sh-3: 0 18px 48px rgba(0,0,0,.55);
+
+  --ease: cubic-bezier(.2,.8,.2,1);
+  --t-fast: 150ms; --t-base: 250ms; --t-slow: 350ms;
+
+  --row-h: 44px;  --cell-px: 14px;  --fs-table: var(--fs-md);
+}
+html { color-scheme: dark; scrollbar-gutter: stable; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: var(--fw-reg) var(--fs-md)/var(--lh-base) var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* ── Grundlayout ───────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+main { max-width: 1180px; margin: 0 auto; padding: var(--sp-5) var(--sp-4) var(--sp-6); }
+h1 { font-size: var(--fs-2xl); line-height: var(--lh-tight); margin: 0 0 var(--sp-4); }
+h2 { font-size: var(--fs-md); font-weight: var(--fw-semi); margin: 0 0 var(--sp-3); }
+p { margin: 0 0 var(--sp-3); }
+.meta { color: var(--text-2); font-size: var(--fs-sm); }
+.mt { margin-top: var(--sp-4); }
+
+/* ── Kopfzeile ─────────────────────────────────────────── */
+.topbar {
+  position: sticky; top: 0; z-index: 10; height: 52px;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
+  padding: 0 var(--sp-4);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(140%); backdrop-filter: blur(20px) saturate(140%);
+  border-bottom: 1px solid var(--line);
+}
+.tb-titel { font-size: var(--fs-lg); font-weight: var(--fw-semi); }
+.tb-aktionen { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+
+/* ── Buttons ───────────────────────────────────────────── */
+button { font: inherit; cursor: pointer; }
+button:where(:not(.link-btn, .luecke)) {
+  height: 36px; padding: 0 var(--sp-4);
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  font-size: var(--fs-md); font-weight: var(--fw-semi); color: var(--text);
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm);
+  transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+button:where(:not(.link-btn, .luecke)):hover { border-color: var(--text-2); }
+button:where(:not(.link-btn, .luecke)):active { transform: scale(.98); }
+button.primary { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+button.primary:active { background: var(--accent-press); border-color: var(--accent-press); }
+button.danger { color: var(--st-rot); background: var(--st-rot-bg); border-color: color-mix(in srgb, var(--st-rot) 40%, transparent); }
+button.danger:hover { border-color: var(--st-rot); }
+button.small { min-height: 32px; height: 32px; padding: 0 var(--sp-3); font-size: var(--fs-sm); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.link-btn {
+  min-height: 32px; padding: 0 var(--sp-2); background: none; border: 0; color: var(--text); font-size: var(--fs-sm);
+  text-decoration: underline; text-decoration-color: var(--text-2); text-underline-offset: 3px;
+}
+.link-btn:hover { text-decoration-color: var(--accent); }
+.aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-4); min-height: 36px; }
+svg.ic { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ── Karten und Formulare ──────────────────────────────── */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-5); box-shadow: var(--sh-1); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+.felder { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+label { display: block; font-size: var(--fs-sm); color: var(--text-2); margin-bottom: var(--sp-1); }
+input[type=text], input[type=number] {
+  width: 100%; height: 36px; padding: 0 var(--sp-3);
+  background: var(--bg); color: var(--text); font: inherit;
+  border: 1px solid var(--line); border-radius: var(--r-sm);
+}
+input[type=text]:focus, input[type=number]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus); }
+.sp-zeile { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+.sp-zeile .nr { flex: none; width: 20px; text-align: right; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.trenn { border-top: 1px solid var(--line); margin: var(--sp-4) 0 var(--sp-3); }
+code { font-family: var(--font-mono); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 1px 6px; }
+
+/* ── Hinweise und Meldungen ────────────────────────────── */
+.banner {
+  display: flex; align-items: flex-start; gap: var(--sp-3); margin-bottom: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4); font-size: var(--fs-sm); font-weight: var(--fw-semi);
+  color: var(--st-orange); background: var(--st-orange-bg); border: 1px solid var(--st-orange); border-radius: var(--r-md);
+}
+.banner svg { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+.meldung {
+  padding: var(--sp-3) var(--sp-4); font-size: var(--fs-sm); border-radius: var(--r-sm); border: 1px solid;
+}
+.meldung.ok { color: var(--st-gruen); background: var(--st-gruen-bg); border-color: var(--st-gruen); }
+.meldung.fehler { color: var(--st-rot); background: var(--st-rot-bg); border-color: var(--st-rot); }
+
+/* ── Spielbox (Startseite) ─────────────────────────────── */
+main { overflow-x: clip; }
+.box {
+  position: relative; margin: 0 auto; perspective: 2200px; container-type: inline-size;
+  aspect-ratio: 16 / 9; width: min(100%, calc((100vh - 165px) * 16 / 9));
+  border-radius: var(--r-md); box-shadow: var(--sh-3);
+}
+.box-innen, .deckel img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: var(--r-md); user-select: none; }
+.tray {
+  position: absolute; left: 20.6%; top: 9%; width: 58.8%; height: 77%;
+  padding: var(--sp-3); overflow-y: auto; overscroll-behavior: contain;
+  opacity: 0; visibility: hidden; transition: opacity var(--t-slow) var(--ease) .65s, visibility 0s linear 1s;
+}
+.box.offen .tray { opacity: 1; visibility: visible; transition-delay: .65s, 0s; }
+.tray-spiel { padding: 0; overflow: hidden; }
+.skal .mobil { display: none; }
+/* Entwurfsgröße 900 px Breite, Höhe und Maßstab setzt skalierenRegeln() */
+.skal { width: 900px; display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-3); transform-origin: 0 0; }
+.skal .zeitstrahl-huelle { margin: 0; flex: none; }
+.skal .zeitstrahl { height: 168px; }
+.skal .aktionen { margin-top: 0; flex: none; }
+.skal .meldung { flex: none; }
+
+/* Fächer der Box als Anzeige; Schrift skaliert mit der Breite der Box */
+.fach {
+  position: absolute; font-size: 1.05cqw; line-height: 1.25; overflow: hidden; border-radius: .9em;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: .35em; padding: .8em;
+  opacity: 0; visibility: hidden; transition: opacity var(--t-slow) var(--ease) .65s, visibility 0s linear 1s;
+}
+.box.offen .fach { opacity: 1; visibility: visible; transition-delay: .65s, 0s; }
+.fach[hidden] { display: none; }
+.f-ol, .f-or { top: 7.6%; height: 44.6%; width: 13.4%; }
+.f-ul, .f-ur { top: 58.4%; height: 28.4%; width: 13.4%; }
+.f-ol, .f-ul { left: 3.7%; }
+.f-or, .f-ur { left: 83.2%; }
+.f-ol, .f-or { justify-content: flex-start; }
+.fach .f-label { font-size: .85em; text-transform: uppercase; letter-spacing: .08em; color: var(--text-2); }
+.fach .f-gross { font-size: 1.7em; font-weight: var(--fw-bold); line-height: 1.1; overflow-wrap: anywhere; }
+.fach .f-zahl { font-size: 2.6em; font-weight: var(--fw-bold); line-height: 1; font-variant-numeric: tabular-nums; }
+.fach .f-klein { font-size: .95em; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.f-pille { padding: .5em .7em; border-radius: .7em; background: color-mix(in srgb, var(--bg) 78%, transparent); border: 1px solid var(--line); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.rang-zeile { display: flex; justify-content: space-between; gap: .5em; padding: .35em .5em; border-radius: .5em; font-variant-numeric: tabular-nums; }
+.rang-zeile span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rang-zeile span:last-child { color: var(--text-2); flex: none; }
+.rang-zeile.aktiv { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.rang-zeile.aktiv span:last-child { color: var(--text); }
+.skal h1 { margin: 0; }
+.ende-text { font-size: var(--fs-xl); margin: 0; }
+.ende-karte { padding: 0; overflow: hidden; }
+.ende-karte table.rang td { font-size: var(--fs-lg); }
+
+/* Kartenstapel im Fach: jede Karte zeigt nur ihren oberen Streifen, die neueste liegt oben */
+.stapel { position: relative; flex: 1 1 0; min-height: 0; margin-top: .5em; }
+.stapel-karte {
+  position: absolute; left: 0; right: 0; height: 3.2em; z-index: var(--i);
+  top: calc(var(--i) * min(2.5em, (100% - 3.2em) / max(var(--n) - 1, 1)));
+  padding: .45em .7em; display: flex; align-items: flex-start;
+  font-size: 1em; font-weight: var(--fw-bold); font-variant-numeric: tabular-nums;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: .6em; box-shadow: 0 -2px 6px rgba(0,0,0,.35);
+}
+.stapel-karte.neu { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--surface-2)); animation: stapel-rein .5s var(--ease); }
+@keyframes stapel-rein { from { opacity: 0; transform: translateY(-1.2em) scale(.96); } to { opacity: 1; transform: none; } }
+.tray h1 { font-size: var(--fs-xl); margin-bottom: var(--sp-3); }
+.tray .card { padding: var(--sp-4); background: color-mix(in srgb, var(--surface) 88%, transparent); }
+.tray .grid2 { gap: var(--sp-3); }
+.deckel {
+  position: absolute; inset: 0; transform-origin: 50% 0; backface-visibility: hidden;
+  transition: transform .95s cubic-bezier(.5,0,.75,.4), opacity .3s linear .7s, visibility 0s linear 1s;
+}
+.box.offen .deckel { transform: rotateX(100deg); opacity: 0; visibility: hidden; pointer-events: none; }
+.box-oeffnen { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); height: 44px; padding: 0 var(--sp-6); box-shadow: var(--sh-2); }
+.box-oeffnen:active { transform: translateX(-50%) scale(.98); }
+@media (max-width: 760px) {
+  .box.offen { aspect-ratio: auto; width: 100%; box-shadow: none; }
+  .box.offen .box-innen { display: none; }
+  .box.offen .deckel { display: none; }
+  .tray { position: static; width: auto; height: auto; padding: 0; overflow: visible; }
+  .fach { display: none !important; }
+  .skal { width: auto; padding: 0; transform: none !important; height: auto !important; }
+  .skal .bildbox { flex: none; height: 44vh; min-height: 220px; }
+  .skal .mobil { display: flex; }
+  .skal p.mobil { display: block; margin: 0; }
+  .aufloesung { flex-direction: column; }
+  .fi-jahr { font-size: var(--fs-xl); }
+}
+
+/* ── Spielansicht ──────────────────────────────────────── */
+.punkte { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.chip {
+  display: inline-flex; align-items: baseline; gap: var(--sp-2); padding: 6px var(--sp-3);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-pill); font-size: var(--fs-sm);
+}
+.chip b { font-weight: var(--fw-semi); }
+.chip .zahlen { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.chip.aktiv { border-color: var(--accent); background: var(--accent-soft); }
+.am-zug { font-size: var(--fs-xl); font-weight: var(--fw-semi); margin: 0 0 var(--sp-3); }
+/* feste Höhe: Bildwechsel (Laden, Hoch-/Querformat) darf das Layout nicht verschieben */
+.bildbox {
+  margin: 0; position: relative; display: grid; place-items: center; flex: 1 1 0; min-height: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md);
+}
+.bildbox img { position: absolute; inset: var(--sp-3); width: calc(100% - 2 * var(--sp-3)); height: calc(100% - 2 * var(--sp-3)); border-radius: var(--r-sm); object-fit: contain; }
+.bild-laden { color: var(--text-2); }
+/* Auflösung liegt als Leiste unten über dem Bild, braucht also keinen eigenen Platz */
+.aufloesung {
+  position: absolute; left: var(--sp-3); right: var(--sp-3); bottom: var(--sp-3);
+  display: flex; align-items: stretch; gap: var(--sp-2);
+}
+.aufloesung.leer { visibility: hidden; }
+.aufloesung .meldung { flex: 1 1 0; display: flex; align-items: center; background: color-mix(in srgb, var(--surface) 90%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.aufloesung .meldung.ok { background: color-mix(in srgb, var(--st-gruen) 22%, var(--surface)); }
+.aufloesung .meldung.fehler { background: color-mix(in srgb, var(--st-rot) 22%, var(--surface)); }
+.film-info { flex: 1.3 1 0; min-width: 0; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4); background: color-mix(in srgb, var(--surface) 90%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.fi-text { min-width: 0; }
+.fi-text > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fi-jahr { font-size: var(--fs-2xl); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
+.fi-titel { font-size: var(--fs-lg); font-weight: var(--fw-semi); }
+
+.zeitstrahl-huelle { margin: var(--sp-4) 0 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.zeitstrahl { display: flex; align-items: stretch; overflow-x: auto; overflow-y: hidden; padding: var(--sp-4); height: 180px; }
+.karte {
+  flex: none; width: 150px; display: flex; flex-direction: column; gap: var(--sp-2);
+  padding: var(--sp-3); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md);
+}
+.karte.neu { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus); }
+.k-jahr { font-size: var(--fs-2xl); font-weight: var(--fw-bold); line-height: var(--lh-tight); font-variant-numeric: tabular-nums; }
+.k-titel {
+  font-size: var(--fs-sm); color: var(--text-2);
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.luecke {
+  flex: none; width: 44px; min-height: 108px; margin: 0 var(--sp-1); padding: 0;
+  display: grid; place-items: center; color: var(--text-2); background: none;
+  border: 1px dashed var(--line); border-radius: var(--r-sm);
+  transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.luecke:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+.luecke svg { width: 18px; height: 18px; }
+.luecke-aus { flex: none; width: 12px; }
+
+table.rang { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.rang th { text-align: left; padding: var(--sp-2) var(--cell-px); color: var(--text-2); font-size: var(--fs-xs); font-weight: var(--fw-semi); text-transform: uppercase; letter-spacing: .04em; background: var(--surface-2); }
+table.rang td { height: var(--row-h); padding: 0 var(--cell-px); border-top: 1px solid var(--line); }
+table.rang th.z, table.rang td.z { text-align: right; }
+table.rang tr.sieger td { font-weight: var(--fw-semi); background: var(--accent-soft); }
+
+/* ── Modal ─────────────────────────────────────────────── */
+.overlay {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: var(--sp-4);
+  background: color-mix(in srgb, var(--bg) 70%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.modal {
+  width: 100%; max-width: 560px; max-height: 88vh; overflow: auto;
+  padding: var(--sp-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sh-3);
+}
+.modal h2 { font-size: var(--fs-xl); margin-bottom: var(--sp-3); }
+.modal ul { margin: 0 0 var(--sp-3); padding-left: var(--sp-5); }
+.modal li { margin-bottom: var(--sp-1); }
+.m-aktionen { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-4); }
+
+.fuss { max-width: 1180px; margin: 0 auto; padding: 0 var(--sp-4) var(--sp-5); color: var(--text-2); font-size: var(--fs-xs); }
+
+@media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+@media print { * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } .topbar { display: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM19 5v14"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="tb-titel">Filmster</div>
+  <div class="tb-aktionen">
+    <button class="link-btn" id="btnBeenden" hidden>Spiel beenden</button>
+    <button class="small" id="btnHilfe">Hilfe</button>
+  </div>
+</header>
+
+<main>
+  <!-- ── Start ── -->
+  <!-- ── Spielbox: Deckel, Start und Spiel liegen in derselben Schachtel ── -->
+  <div class="box" id="box">
+   <img class="box-innen" src="Bilder/box-offen.jpg" alt="" draggable="false">
+
+   <!-- Start -->
+   <section id="scrStart" class="tray">
+    <h1>Neues Spiel</h1>
+    <div id="keyHinweis" class="banner" hidden>
+      <svg class="ic" aria-hidden="true"><use href="#i-warn"></use></svg>
+      <span>Kein TMDB-Key eingetragen. Trage ihn oben in der Datei bei <code>TMDB_API_KEY</code> zwischen die Anführungszeichen ein und lade die Seite neu.</span>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>Spieler</h2>
+        <div id="spielerListe"></div>
+        <button class="small" id="btnSpielerPlus"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg>Spieler hinzufügen</button>
+      </div>
+      <div class="card">
+        <h2>Einstellungen</h2>
+        <div class="felder">
+          <div><label for="fVotes">Mindest-Stimmen bei TMDB</label><input type="number" id="fVotes" min="0" max="50000" step="100"></div>
+          <div><label for="fSieg">Karten zum Sieg</label><input type="number" id="fSieg" min="3" max="30"></div>
+          <div><label for="fVon">Jahrgang von</label><input type="number" id="fVon" min="1900" max="2100"></div>
+          <div><label for="fBis">Jahrgang bis</label><input type="number" id="fBis" min="1900" max="2100"></div>
+        </div>
+        <div class="trenn"></div>
+        <div class="aktionen" style="margin-top:0">
+          <span class="meta" id="gespieltInfo"></span>
+          <button class="small danger" id="btnGespieltReset">Zurücksetzen</button>
+        </div>
+      </div>
+    </div>
+    <div id="startMeldung" class="meldung fehler mt" hidden></div>
+    <div class="aktionen">
+      <button class="primary" id="btnStart">Spiel starten</button>
+    </div>
+   </section>
+
+   <!-- Spiel: feste Entwurfsgröße, wird auf den Einsatz der Box skaliert -->
+   <section id="scrSpiel" class="tray tray-spiel" hidden>
+    <div class="skal" id="skal">
+      <div class="punkte mobil" id="punkte"></div>
+      <p class="am-zug mobil" id="amZug"></p>
+      <figure class="bildbox">
+        <img id="bild" alt="Filmstandbild" hidden>
+        <div class="bild-laden" id="bildLaden">Lade Bild …</div>
+        <div class="aufloesung leer" id="aufloesung">
+          <div class="film-info">
+            <div class="fi-jahr" id="aufJahr"></div>
+            <div class="fi-text">
+              <div class="fi-titel" id="aufTitel"></div>
+              <div class="meta" id="aufOrig"></div>
+            </div>
+          </div>
+          <div class="meldung" id="aufErgebnis"></div>
+        </div>
+      </figure>
+      <div class="zeitstrahl-huelle"><div class="zeitstrahl" id="zeitstrahl"></div></div>
+      <div id="spielMeldung" class="meldung fehler" hidden></div>
+      <div class="aktionen" id="spielAktionen"></div>
+    </div>
+   </section>
+
+   <!-- Ende: ebenfalls im Einsatz der Box -->
+   <section id="scrEnde" class="tray tray-spiel" hidden>
+    <div class="skal" id="skalEnde">
+      <h1>Spielende</h1>
+      <p id="endeText" class="ende-text"></p>
+      <div class="card ende-karte">
+        <table class="rang">
+          <thead><tr><th>Platz</th><th>Name</th><th class="z">Karten</th><th class="z">Bonus</th><th class="z">Wertung</th></tr></thead>
+          <tbody id="endeTabelle"></tbody>
+        </table>
+      </div>
+      <div class="aktionen"><button class="primary" id="btnNeu">Neues Spiel</button></div>
+    </div>
+   </section>
+
+   <!-- Fächer der Box als Anzeige (im Spiel und am Ende) -->
+   <div class="fach f-ol" id="fachZug" hidden></div>
+   <div class="fach f-or" id="fachRang" hidden></div>
+   <div class="fach f-ul" id="fachBonus" hidden></div>
+   <div class="fach f-ur" id="fachRunde" hidden></div>
+
+   <div class="deckel" id="deckel">
+     <img src="Bilder/box-zu.jpg" alt="Filmster, das Zeitstrahl-Ratespiel für Filmfans" draggable="false">
+     <button class="primary box-oeffnen" id="btnOeffnen">Box öffnen</button>
+   </div>
+  </div>
+</main>
+
+<footer class="fuss">This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitel">
+    <h2 id="mTitel"></h2>
+    <div id="mInhalt"></div>
+    <div class="m-aktionen" id="mAktionen"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  Filmster · Standbild-Ratespiel mit Zeitstrahl (TMDB)
+// ═══════════════════════════════════════════════════════════
+
+// ── Konfiguration ──────────────────────────────────────────
+// Hier den TMDB-API-Key (v3) zwischen die Anführungszeichen eintragen.
+// Die Datei danach nicht weitergeben: der Key steht im Klartext darin.
+const TMDB_API_KEY = '';
+
+const VERSION = '0.5';
+const BUILD_DATE = '2026-11-01';
+const CHANGELOG = [
+  { v: '0.5', datum: '01.11.2026', punkte: [
+    'Neu: Gewonnene Karten liegen als Stapel im Fach oben links. Pro Karte ein Streifen mit dem Jahr, die zuletzt gewonnene ist hervorgehoben.',
+    'Neu: Das Spielende steht ebenfalls in der Box. Im Einsatz die Rangliste, im Fach der Kartenstapel des Siegers, dazu Bonus und Runden.'
+  ] },
+  { v: '0.4', datum: '01.11.2026', punkte: [
+    'Neu: Das Spiel läuft jetzt in der offenen Box. Bild, Zeitstrahl und Knöpfe liegen im Einsatz und skalieren mit der Fenstergröße.',
+    'Neu: Die vier Fächer zeigen den Spielstand: wer am Zug ist, die Rangliste, die Bonuspunkte und die Runde.',
+    'Geändert: Die Auflösung (Jahr, Titel, Ergebnis) erscheint als Leiste unten im Bild und braucht keinen eigenen Platz mehr.'
+  ] },
+  { v: '0.3', datum: '01.11.2026', punkte: [
+    'Neu: Startseite als Spielbox. Beim Start liegt die geschlossene Schachtel da, ein Klick öffnet den Deckel, in der Box steht das Formular für ein neues Spiel.',
+    'Neu: Die Bilder liegen im Ordner Bilder neben der Datei. Beim Weitergeben beides zusammen mitnehmen.'
+  ] },
+  { v: '0.2', datum: '01.11.2026', punkte: [
+    'Fix: Beim Bildwechsel springt das Fenster nicht mehr. Bildfläche, Zeitstrahl und Knopfzeile haben feste Höhen, der Auflösungsbereich behält seinen Platz.'
+  ] },
+  { v: '0.1', datum: '01.11.2026', punkte: [
+    'Neu: Filmster-Prototyp. Standbild aus TMDB, Einsortieren in den Zeitstrahl, Auflösung mit Titel und Jahr.',
+    'Neu: 2 bis 6 Spieler reihum, Bonuspunkt für gewussten Titel, Spielende am Rundenende bei erreichter Kartenzahl.',
+    'Neu: Einstellungen für Mindest-Stimmen, Jahrgänge und Karten zum Sieg.',
+    'Neu: Bild überspringen, bereits gespielte Filme kommen nicht doppelt.'
+  ] }
+];
+const STORAGE_KEY = 'filmster_v1';
+const API = 'https://api.themoviedb.org/3';
+const BILD_BASIS = 'https://image.tmdb.org/t/p/w1280';
+
+// ── Zustand ────────────────────────────────────────────────
+let data = standardData();
+let gespieltSet = new Set();
+let startSpieler = [];
+let spiel = null;
+let modalClose = null;
+
+function standardData() {
+  return {
+    einstellungen: { minVotes: 3000, jahrVon: 1970, jahrBis: new Date().getFullYear(), siegKarten: 10 },
+    spieler: ['Spieler 1', 'Spieler 2'],
+    gespielt: []
+  };
+}
+
+const $ = id => document.getElementById(id);
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function zahl(v, min, max, def) {
+  const n = parseInt(v, 10);
+  if (!Number.isFinite(n)) return def;
+  return Math.min(max, Math.max(min, n));
+}
+function mischen(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+// ── Speichern / Laden ──────────────────────────────────────
+function load() {
+  try {
+    const j = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (j) {
+      const d = standardData();
+      Object.assign(d.einstellungen, j.einstellungen || {});
+      const e = d.einstellungen;
+      e.minVotes = zahl(e.minVotes, 0, 50000, 3000);
+      e.jahrVon = zahl(e.jahrVon, 1900, 2100, 1970);
+      e.jahrBis = zahl(e.jahrBis, 1900, 2100, new Date().getFullYear());
+      e.siegKarten = zahl(e.siegKarten, 3, 30, 10);
+      if (Array.isArray(j.spieler) && j.spieler.length >= 2 && j.spieler.length <= 6) d.spieler = j.spieler.map(String);
+      if (Array.isArray(j.gespielt)) d.gespielt = j.gespielt.filter(Number.isInteger);
+      data = d;
+    }
+  } catch (e) { /* ohne gespeicherte Daten starten */ }
+  gespieltSet = new Set(data.gespielt);
+  startSpieler = data.spieler.slice();
+}
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { /* Speicher voll oder gesperrt */ }
+}
+function markGespielt(film) {
+  if (gespieltSet.has(film.id)) return;
+  gespieltSet.add(film.id);
+  data.gespielt.push(film.id);
+  save();
+}
+
+// ── Modal ──────────────────────────────────────────────────
+function modalOeffnen(titel, inhalt, aktionen, beimSchliessen) {
+  $('mTitel').textContent = titel;
+  const c = $('mInhalt'); c.textContent = '';
+  if (typeof inhalt === 'string') c.innerHTML = inhalt; else c.appendChild(inhalt);
+  const a = $('mAktionen'); a.textContent = '';
+  aktionen.forEach(x => {
+    const b = el('button', x.cls || '', x.label);
+    b.addEventListener('click', () => {
+      const r = x.fn ? x.fn() : undefined;
+      if (r !== false) modalSchliessen(true);
+    });
+    a.appendChild(b);
+  });
+  modalClose = beimSchliessen || null;
+  $('overlay').hidden = false;
+  const erster = a.querySelector('button.primary') || a.querySelector('button');
+  if (erster) erster.focus();
+}
+function modalSchliessen(durchAktion) {
+  $('overlay').hidden = true;
+  const f = modalClose; modalClose = null;
+  if (f && !durchAktion) f();
+}
+function frage(titel, text, okLabel, gefaehrlich) {
+  return new Promise(resolve => {
+    modalOeffnen(titel, '<p>' + text + '</p>', [
+      { label: 'Abbrechen', fn: () => resolve(false) },
+      { label: okLabel, cls: gefaehrlich ? 'danger' : 'primary', fn: () => resolve(true) }
+    ], () => resolve(false));
+  });
+}
+function hilfeOeffnen() {
+  const log = CHANGELOG.map(c =>
+    '<p class="meta" style="margin:var(--sp-3) 0 var(--sp-1)"><b>Version ' + c.v + '</b> · ' + c.datum + '</p><ul>' +
+    c.punkte.map(p => '<li class="meta">' + p + '</li>').join('') + '</ul>').join('');
+  const html =
+    '<p>Ein Standbild erscheint, ohne Titel. Wann lief der Film? Sortiere ihn in deinen Zeitstrahl ein.</p>' +
+    '<ul>' +
+    '<li><b>Ablauf:</b> Reihum bekommt jeder ein Bild. Klicke auf die Lücke im Zeitstrahl, in die der Film zeitlich passt. Gleiches Jahr wie eine Nachbarkarte zählt als richtig.</li>' +
+    '<li><b>Richtig:</b> Die Karte bleibt im Zeitstrahl. <b>Falsch:</b> Die Karte ist weg.</li>' +
+    '<li><b>Titel:</b> Wer den Titel vorher laut genannt hat, bekommt nach der Auflösung per Klick einen Bonuspunkt.</li>' +
+    '<li><b>Ende:</b> Sobald nach einer vollen Runde jemand die eingestellte Kartenzahl hat, ist Schluss. Es zählt Karten plus Bonuspunkte.</li>' +
+    '<li><b>Überspringen:</b> Unlösbares Bild (dunkel, zwei Leute im Auto)? Überspringen kostet nichts.</li>' +
+    '<li><b>Filmauswahl:</b> Nur Filme mit genug TMDB-Stimmen im gewählten Zeitraum. Bereits gespielte Filme kommen nicht nochmal, bis du sie zurücksetzt.</li>' +
+    '</ul>' +
+    '<p class="meta">Den TMDB-Key trägst du oben in der Datei bei <code>TMDB_API_KEY</code> ein. Datei mit Key bitte nicht weitergeben.</p>' +
+    log;
+  modalOeffnen('So geht Filmster', html, [{ label: 'Schließen', cls: 'primary' }]);
+}
+
+// ── TMDB ───────────────────────────────────────────────────
+async function tmdb(pfad, params) {
+  const u = new URL(API + pfad);
+  u.searchParams.set('api_key', TMDB_API_KEY.trim());
+  for (const k in params) u.searchParams.set(k, params[k]);
+  let r;
+  try { r = await fetch(u.toString()); }
+  catch (e) { throw new Error('Keine Verbindung zu TMDB. Internet an?'); }
+  if (!r.ok) {
+    if (r.status === 401) throw new Error('TMDB lehnt den API-Key ab (401). Stimmt der Key oben in der Datei?');
+    throw new Error('TMDB-Fehler ' + r.status + '.');
+  }
+  return r.json();
+}
+
+const FEHLER_ZU_WENIG = 'Zu wenige passende Filme gefunden. Lockere die Filter (weniger Mindest-Stimmen, größerer Zeitraum).';
+
+async function poolAuffuellen(s, minAnzahl) {
+  const e = data.einstellungen;
+  let versuche = 0;
+  while (s.pool.length < minAnzahl) {
+    if (++versuche > 12) throw new Error(FEHLER_ZU_WENIG);
+    let seite = 1;
+    if (s.totalSeiten) {
+      const frei = [];
+      const max = Math.min(s.totalSeiten, 500);
+      for (let i = 1; i <= max; i++) if (!s.seiten.has(i)) frei.push(i);
+      if (!frei.length) throw new Error(FEHLER_ZU_WENIG);
+      seite = frei[Math.floor(Math.random() * frei.length)];
+    }
+    s.seiten.add(seite);
+    const j = await tmdb('/discover/movie', {
+      language: 'de-DE', sort_by: 'popularity.desc', include_adult: 'false', include_video: 'false',
+      'vote_count.gte': e.minVotes,
+      'primary_release_date.gte': e.jahrVon + '-01-01',
+      'primary_release_date.lte': e.jahrBis + '-12-31',
+      page: seite
+    });
+    if (!j.total_results) throw new Error(FEHLER_ZU_WENIG);
+    s.totalSeiten = j.total_pages || 1;
+    const neu = [];
+    (j.results || []).forEach(f => {
+      const jahr = parseInt(String(f.release_date || '').slice(0, 4), 10);
+      if (!f.backdrop_path || !Number.isFinite(jahr)) return;
+      if (gespieltSet.has(f.id) || s.imSpiel.has(f.id)) return;
+      s.imSpiel.add(f.id);
+      neu.push({ id: f.id, titel: f.title || f.original_title || '?', orig: f.original_title || '', jahr: jahr });
+    });
+    mischen(neu).forEach(f => s.pool.push(f));
+  }
+}
+
+function bildVorladen(url) {
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => resolve();
+    im.onerror = () => reject(new Error('Bild konnte nicht geladen werden.'));
+    im.src = url;
+  });
+}
+
+async function bildFuer(film) {
+  const j = await tmdb('/movie/' + film.id + '/images', { include_image_language: 'null' });
+  const ohne = (j.backdrops || []).filter(b => b.iso_639_1 === null);
+  const gross = ohne.filter(b => b.width >= 1280);
+  const quelle = gross.length ? gross : ohne;
+  if (!quelle.length) return null;
+  const kandidaten = quelle.slice(0, 10);
+  const pick = kandidaten[Math.floor(Math.random() * kandidaten.length)];
+  const url = BILD_BASIS + pick.file_path;
+  try { await bildVorladen(url); } catch (e) { return null; }
+  return url;
+}
+
+async function filmMitBild(s) {
+  for (let i = 0; i < 8; i++) {
+    await poolAuffuellen(s, 1);
+    const film = s.pool.shift();
+    const url = await bildFuer(film);
+    if (url) return { film: film, url: url };
+  }
+  throw new Error('Keine passenden Standbilder gefunden. Lockere die Filter oder versuche es nochmal.');
+}
+function vorlaufStarten(s) {
+  s.vorlauf = filmMitBild(s).then(r => ({ ok: r }), e => ({ fehler: e }));
+}
+
+// ── Spielfläche auf den Einsatz der Box skalieren ─────────
+const SKAL_BREITE = 900;
+function skalieren() {
+  [['scrSpiel', 'skal'], ['scrEnde', 'skalEnde']].forEach(p => {
+    const t = $(p[0]), k = $(p[1]);
+    if (t.hidden) return;
+    if (window.matchMedia('(max-width: 760px)').matches) { k.style.transform = ''; k.style.height = ''; return; }
+    const s = t.clientWidth / SKAL_BREITE;
+    if (!(s > 0)) return;
+    k.style.transform = 'scale(' + s + ')';
+    k.style.height = (t.clientHeight / s) + 'px';
+  });
+}
+new ResizeObserver(skalieren).observe($('box'));
+
+// ── Ansichten ──────────────────────────────────────────────
+function zeigeScreen(name) {
+  $('scrStart').hidden = name !== 'start';
+  $('scrSpiel').hidden = name !== 'spiel';
+  $('scrEnde').hidden = name !== 'ende';
+  ['fachZug', 'fachBonus', 'fachRunde'].forEach(id => { $(id).hidden = name === 'start'; });
+  $('fachRang').hidden = name !== 'spiel';
+  $('btnBeenden').hidden = name !== 'spiel';
+  if (name !== 'start') skalieren();
+  if (name === 'start') startRendern();
+}
+
+// ── Startseite ─────────────────────────────────────────────
+function startRendern() {
+  const keyDa = TMDB_API_KEY.trim() !== '';
+  $('keyHinweis').hidden = keyDa;
+  $('btnStart').disabled = !keyDa;
+  const e = data.einstellungen;
+  $('fVotes').value = e.minVotes;
+  $('fSieg').value = e.siegKarten;
+  $('fVon').value = e.jahrVon;
+  $('fBis').value = e.jahrBis;
+  $('gespieltInfo').textContent = 'Bereits gespielte Filme: ' + data.gespielt.length;
+  $('btnGespieltReset').disabled = data.gespielt.length === 0;
+  spielerListeRendern();
+}
+function spielerListeRendern() {
+  const box = $('spielerListe'); box.textContent = '';
+  startSpieler.forEach((name, i) => {
+    const z = el('div', 'sp-zeile');
+    z.appendChild(el('span', 'nr', String(i + 1)));
+    const inp = el('input');
+    inp.type = 'text'; inp.maxLength = 20; inp.value = name;
+    inp.setAttribute('aria-label', 'Name Spieler ' + (i + 1));
+    inp.addEventListener('input', () => { startSpieler[i] = inp.value; });
+    z.appendChild(inp);
+    const x = el('button', 'link-btn', 'Entfernen');
+    x.disabled = startSpieler.length <= 2;
+    x.addEventListener('click', () => { startSpieler.splice(i, 1); spielerListeRendern(); });
+    z.appendChild(x);
+    box.appendChild(z);
+  });
+  $('btnSpielerPlus').disabled = startSpieler.length >= 6;
+}
+function einstellungenLesen() {
+  const e = data.einstellungen;
+  e.minVotes = zahl($('fVotes').value, 0, 50000, 3000);
+  e.jahrVon = zahl($('fVon').value, 1900, 2100, 1970);
+  e.jahrBis = zahl($('fBis').value, 1900, 2100, new Date().getFullYear());
+  if (e.jahrBis < e.jahrVon) { const t = e.jahrVon; e.jahrVon = e.jahrBis; e.jahrBis = t; }
+  e.siegKarten = zahl($('fSieg').value, 3, 30, 10);
+}
+function startMeldung(text) {
+  const m = $('startMeldung');
+  m.hidden = !text;
+  m.textContent = text || '';
+}
+
+async function spielStarten() {
+  if (spiel && spiel.startet) return;
+  startMeldung('');
+  einstellungenLesen();
+  const namen = startSpieler.map((n, i) => (n || '').trim() || 'Spieler ' + (i + 1));
+  data.spieler = namen.slice();
+  startSpieler = namen.slice();
+  save();
+  const s = {
+    spieler: namen.map(n => ({ name: n, karten: [], bonus: 0 })),
+    am: 0, runde: 1, phase: 'laden', film: null, bildUrl: '', ergebnis: null, neueKarteId: null, fehlerText: '',
+    pool: [], seiten: new Set(), totalSeiten: 0, imSpiel: new Set(), vorlauf: null, startet: true
+  };
+  spiel = s;
+  $('btnStart').disabled = true;
+  $('btnStart').textContent = 'Lade Filme …';
+  try {
+    await poolAuffuellen(s, namen.length + 8);
+    s.spieler.forEach(sp => {
+      const f = s.pool.shift();
+      markGespielt(f);
+      sp.karten.push(kartenObjekt(f));
+    });
+    vorlaufStarten(s);
+    s.startet = false;
+    zeigeScreen('spiel');
+    await rundeStarten();
+  } catch (err) {
+    spiel = null;
+    startMeldung(err.message);
+    zeigeScreen('start');
+  } finally {
+    $('btnStart').textContent = 'Spiel starten';
+    $('btnStart').disabled = TMDB_API_KEY.trim() === '';
+  }
+}
+
+// ── Spiellogik ─────────────────────────────────────────────
+function kartenObjekt(f) { return { id: f.id, titel: f.titel, orig: f.orig, jahr: f.jahr }; }
+function aktSpieler() { return spiel.spieler[spiel.am]; }
+
+async function rundeStarten() {
+  const s = spiel;
+  s.phase = 'laden'; s.ergebnis = null; s.neueKarteId = null; s.fehlerText = '';
+  render();
+  const r = await s.vorlauf;
+  if (spiel !== s) return;
+  if (r.fehler) {
+    s.phase = 'fehler'; s.fehlerText = r.fehler.message;
+    render();
+    return;
+  }
+  s.film = r.ok.film; s.bildUrl = r.ok.url;
+  markGespielt(s.film);
+  s.phase = 'raten';
+  vorlaufStarten(s);
+  render();
+}
+function erneutVersuchen() {
+  if (!spiel || spiel.phase !== 'fehler') return;
+  vorlaufStarten(spiel);
+  rundeStarten();
+}
+function ueberspringen() {
+  if (!spiel || spiel.phase !== 'raten') return;
+  rundeStarten();
+}
+function platzieren(i) {
+  if (!spiel || spiel.phase !== 'raten') return;
+  const k = aktSpieler().karten;
+  const unten = i > 0 ? k[i - 1].jahr : -Infinity;
+  const oben = i < k.length ? k[i].jahr : Infinity;
+  const richtig = spiel.film.jahr >= unten && spiel.film.jahr <= oben;
+  if (richtig) {
+    k.splice(i, 0, kartenObjekt(spiel.film));
+    spiel.neueKarteId = spiel.film.id;
+  } else {
+    spiel.neueKarteId = null;
+  }
+  spiel.ergebnis = { richtig: richtig };
+  spiel.phase = 'aufgeloest';
+  render();
+}
+function titelAntwort(gewusst) {
+  if (!spiel || spiel.phase !== 'aufgeloest') return;
+  spiel.phase = 'weiter';
+  if (gewusst) aktSpieler().bonus++;
+  const ziel = data.einstellungen.siegKarten;
+  if (spiel.am === spiel.spieler.length - 1) {
+    if (spiel.spieler.some(sp => sp.karten.length >= ziel)) { spielEnde(); return; }
+    spiel.am = 0; spiel.runde++;
+  } else {
+    spiel.am++;
+  }
+  rundeStarten();
+}
+function spielEnde() {
+  const s = spiel;
+  s.phase = 'ende';
+  const liste = s.spieler.map(sp => ({ sp: sp, name: sp.name, karten: sp.karten.length, bonus: sp.bonus, wertung: sp.karten.length + sp.bonus }));
+  liste.sort((a, b) => b.wertung - a.wertung || b.karten - a.karten);
+  const best = liste[0];
+  const sieger = liste.filter(x => x.wertung === best.wertung && x.karten === best.karten);
+  $('endeText').textContent = sieger.length === 1
+    ? sieger[0].name + ' gewinnt mit ' + best.wertung + ' Punkten!'
+    : 'Unentschieden: ' + sieger.map(x => x.name).join(' und ') + ' mit je ' + best.wertung + ' Punkten.';
+  const tb = $('endeTabelle'); tb.textContent = '';
+  let platz = 0;
+  liste.forEach((x, i) => {
+    if (i === 0 || x.wertung !== liste[i - 1].wertung || x.karten !== liste[i - 1].karten) platz = i + 1;
+    const tr = el('tr', sieger.indexOf(x) >= 0 ? 'sieger' : '');
+    tr.appendChild(el('td', '', String(platz)));
+    tr.appendChild(el('td', '', x.name));
+    tr.appendChild(el('td', 'z', String(x.karten)));
+    tr.appendChild(el('td', 'z', String(x.bonus)));
+    tr.appendChild(el('td', 'z', String(x.wertung)));
+    tb.appendChild(tr);
+  });
+  endeFaecherRendern(sieger, s);
+  zeigeScreen('ende');
+}
+// Am Ende zeigen die Fächer den Sieger (bei Gleichstand den ersten) mit seinem Kartenstapel
+function endeFaecherRendern(sieger, s) {
+  const w = sieger[0];
+  const fuell = (id, teile) => { const f = $(id); f.textContent = ''; teile.forEach(t => f.appendChild(t)); };
+  const pille = kinder => { const p = el('div', 'f-pille'); kinder.forEach(k => p.appendChild(k)); return p; };
+  fuell('fachZug', [pille([
+    el('div', 'f-label', sieger.length === 1 ? 'Sieger' : 'Unentschieden'),
+    el('div', 'f-gross', sieger.map(x => x.name).join(' und ')),
+    el('div', 'f-klein', w.wertung + ' Punkte')
+  ]), stapel(w.sp.karten, null)]);
+  fuell('fachBonus', [pille([el('div', 'f-label', 'Bonus'), el('div', 'f-zahl', String(w.bonus)), el('div', 'f-klein', 'Titel gewusst')])]);
+  fuell('fachRunde', [pille([el('div', 'f-label', 'Runden'), el('div', 'f-zahl', String(s.runde)), el('div', 'f-klein', 'gespielt')])]);
+}
+
+// ── Spiel zeichnen ─────────────────────────────────────────
+function render() {
+  if (!spiel) return;
+  const s = spiel, ziel = data.einstellungen.siegKarten;
+  // Punktestand
+  const pk = $('punkte'); pk.textContent = '';
+  s.spieler.forEach((sp, i) => {
+    const c = el('div', 'chip' + (i === s.am ? ' aktiv' : ''));
+    c.appendChild(el('b', '', sp.name));
+    c.appendChild(el('span', 'zahlen', sp.karten.length + '/' + ziel + ' Karten · ' + sp.bonus + ' Bonus'));
+    pk.appendChild(c);
+  });
+  $('amZug').textContent = aktSpieler().name + ' ist dran';
+  faecherRendern(ziel);
+  // Bild
+  const laden = s.phase === 'laden';
+  const bild = $('bild');
+  if (!laden && s.phase !== 'fehler' && s.bildUrl) {
+    if (bild.getAttribute('src') !== s.bildUrl) bild.src = s.bildUrl;
+    bild.hidden = false;
+    $('bildLaden').hidden = true;
+  } else {
+    bild.hidden = true;
+    $('bildLaden').hidden = false;
+    $('bildLaden').textContent = s.phase === 'fehler' ? 'Kein Bild geladen.' : 'Lade Bild …';
+  }
+  // Auflösung
+  const auf = s.phase === 'aufgeloest' || s.phase === 'weiter';
+  $('aufloesung').classList.toggle('leer', !auf);
+  if (auf) {
+    const m = $('aufErgebnis');
+    m.className = 'meldung ' + (s.ergebnis.richtig ? 'ok' : 'fehler');
+    m.textContent = s.ergebnis.richtig ? 'Richtig einsortiert, die Karte bleibt im Zeitstrahl.' : 'Leider falsch, die Karte ist weg.';
+    $('aufJahr').textContent = String(s.film.jahr);
+    $('aufTitel').textContent = s.film.titel;
+    const gleich = !s.film.orig || s.film.orig === s.film.titel;
+    $('aufOrig').textContent = gleich ? '' : 'Originaltitel: ' + s.film.orig;
+    $('aufOrig').hidden = gleich;
+  }
+  zeitstrahlRendern();
+  // Meldung und Aktionen
+  const sm = $('spielMeldung');
+  sm.hidden = s.phase !== 'fehler';
+  sm.textContent = s.phase === 'fehler' ? s.fehlerText : '';
+  aktionenRendern();
+}
+// Kartenstapel: Karten nach Jahr sortiert, neueste Karte (zuletzt gewonnen) hervorgehoben
+function stapel(karten, neuId) {
+  const box = el('div', 'stapel');
+  karten.forEach((k, i) => {
+    const c = el('div', 'stapel-karte' + (k.id === neuId ? ' neu' : ''), String(k.jahr));
+    c.style.setProperty('--i', i);
+    c.style.setProperty('--n', karten.length);
+    c.title = k.titel;
+    box.appendChild(c);
+  });
+  return box;
+}
+// Die vier Fächer der Box zeigen den Spielstand
+function faecherRendern(ziel) {
+  const s = spiel, sp = aktSpieler();
+  const fuell = (id, teile) => { const f = $(id); f.textContent = ''; teile.forEach(t => f.appendChild(t)); };
+  const pille = kinder => { const p = el('div', 'f-pille'); kinder.forEach(k => p.appendChild(k)); return p; };
+  const neu = s.neueKarteId !== null && (s.phase === 'aufgeloest' || s.phase === 'weiter') ? s.neueKarteId : null;
+  fuell('fachZug', [pille([
+    el('div', 'f-label', 'Am Zug'),
+    el('div', 'f-gross', sp.name),
+    el('div', 'f-klein', sp.karten.length + ' von ' + ziel + ' Karten')
+  ]), stapel(sp.karten, neu)]);
+  const rang = el('div', 'f-pille');
+  rang.appendChild(el('div', 'f-label', 'Stand'));
+  s.spieler.forEach((x, i) => {
+    const z = el('div', 'rang-zeile' + (i === s.am ? ' aktiv' : ''));
+    z.appendChild(el('span', '', x.name));
+    z.appendChild(el('span', '', x.karten.length + (x.bonus ? ' + ' + x.bonus : '')));
+    rang.appendChild(z);
+  });
+  fuell('fachRang', [rang]);
+  fuell('fachBonus', [pille([el('div', 'f-label', 'Bonus'), el('div', 'f-zahl', String(sp.bonus)), el('div', 'f-klein', 'Titel gewusst')])]);
+  fuell('fachRunde', [pille([el('div', 'f-label', 'Runde'), el('div', 'f-zahl', String(s.runde)), el('div', 'f-klein', 'Ziel: ' + ziel + ' Karten')])]);
+}
+function luecke(i, k) {
+  const b = el('button', 'luecke');
+  b.type = 'button';
+  const links = i > 0 ? String(k[i - 1].jahr) : 'Anfang';
+  const rechts = i < k.length ? String(k[i].jahr) : 'Ende';
+  b.setAttribute('aria-label', 'Hier einsortieren, zwischen ' + links + ' und ' + rechts);
+  b.title = links + ' bis ' + rechts;
+  b.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg>';
+  b.addEventListener('click', () => platzieren(i));
+  return b;
+}
+function karteRendern(k, neu) {
+  const c = el('div', 'karte' + (neu ? ' neu' : ''));
+  c.title = k.titel + (k.orig && k.orig !== k.titel ? ' (' + k.orig + ')' : '');
+  c.appendChild(el('div', 'k-jahr', String(k.jahr)));
+  c.appendChild(el('div', 'k-titel', k.titel));
+  return c;
+}
+function zeitstrahlRendern() {
+  const box = $('zeitstrahl'); box.textContent = '';
+  const k = aktSpieler().karten;
+  const aktiv = spiel.phase === 'raten';
+  let neuEl = null;
+  for (let i = 0; i <= k.length; i++) {
+    box.appendChild(aktiv ? luecke(i, k) : el('div', 'luecke-aus'));
+    if (i < k.length) {
+      const neu = spiel.neueKarteId !== null && k[i].id === spiel.neueKarteId && (spiel.phase === 'aufgeloest' || spiel.phase === 'weiter');
+      const c = karteRendern(k[i], neu);
+      if (neu) neuEl = c;
+      box.appendChild(c);
+    }
+  }
+  if (neuEl) { try { neuEl.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) { /* egal */ } }
+}
+function aktionenRendern() {
+  const a = $('spielAktionen'); a.textContent = '';
+  const ph = spiel.phase;
+  if (ph === 'laden') {
+    a.appendChild(el('span', 'meta', 'Nächstes Bild wird geladen …'));
+  } else if (ph === 'raten') {
+    a.appendChild(el('span', 'meta', 'Klicke auf die Lücke im Zeitstrahl, in die der Film passt.'));
+    const b = el('button', 'small');
+    b.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-skip"></use></svg>Bild überspringen';
+    b.addEventListener('click', ueberspringen);
+    a.appendChild(b);
+  } else if (ph === 'aufgeloest' || ph === 'weiter') {
+    a.appendChild(el('span', 'meta', 'Hat ' + aktSpieler().name + ' den Titel vorher laut genannt?'));
+    const j = el('button', 'primary', 'Titel gewusst (+1 Bonus)');
+    j.addEventListener('click', () => titelAntwort(true));
+    const n = el('button', '', 'Nicht gewusst');
+    n.addEventListener('click', () => titelAntwort(false));
+    a.appendChild(j); a.appendChild(n);
+  } else if (ph === 'fehler') {
+    const e = el('button', 'primary', 'Erneut versuchen');
+    e.addEventListener('click', erneutVersuchen);
+    a.appendChild(e);
+  }
+}
+
+// ── Ereignisse ─────────────────────────────────────────────
+$('btnHilfe').addEventListener('click', hilfeOeffnen);
+$('btnSpielerPlus').addEventListener('click', () => {
+  if (startSpieler.length >= 6) return;
+  startSpieler.push('Spieler ' + (startSpieler.length + 1));
+  spielerListeRendern();
+});
+$('btnStart').addEventListener('click', spielStarten);
+$('btnOeffnen').addEventListener('click', () => {
+  $('box').classList.add('offen');
+  setTimeout(() => { const f = $('spielerListe').querySelector('input'); if (f) f.focus(); }, 1000);
+});
+$('deckel').addEventListener('click', ev => { if (ev.target.tagName === 'IMG') $('btnOeffnen').click(); });
+$('btnNeu').addEventListener('click', () => { spiel = null; zeigeScreen('start'); });
+$('btnGespieltReset').addEventListener('click', async () => {
+  const ok = await frage('Gespielte Filme zurücksetzen?', 'Danach können alle Filme wieder drankommen. Das lässt sich nicht rückgängig machen.', 'Zurücksetzen', true);
+  if (!ok) return;
+  data.gespielt = []; gespieltSet = new Set(); save();
+  startRendern();
+});
+$('btnBeenden').addEventListener('click', async () => {
+  const ok = await frage('Spiel beenden?', 'Der aktuelle Spielstand geht verloren.', 'Beenden', true);
+  if (!ok) return;
+  spiel = null;
+  zeigeScreen('start');
+});
+$('overlay').addEventListener('click', ev => { if (ev.target === $('overlay')) modalSchliessen(false); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('overlay').hidden) modalSchliessen(false); });
+
+// ── Start ──────────────────────────────────────────────────
+load();
+zeigeScreen('start');
+</script>
+</body>
+</html>

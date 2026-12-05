@@ -1,0 +1,104 @@
+# Filmster – Projektstand
+
+Stand: 01.11.2026 · Version 1.0 · Datei: `filmster_v1.0_span1.html`
+
+## Ordner
+
+- Hauptordner: nur die aktuelle Version plus diese Datei.
+- `Archiv/`: frühere Versionen (aktuell v0.1, v0.2 und v0.5 bis v0.8; v0.3 und v0.4 fehlen, weil sie in der Datei selbst weiterentwickelt wurden, bevor sie archiviert werden konnten. Künftig zuerst archivieren, dann ändern). Bei jedem Versionssprung wird die vorherige Datei dorthin verschoben.
+- `Bilder/`: `box-zu.jpg` (geschlossene Schachtel) und `box-offen.jpg` (offene Schachtel mit leerem Einsatz in der Mitte), beide 1672x941, von ChatGPT erzeugt. In `Bilder/Original/` liegen die PNG-Originale.
+- Die HTML-Datei lädt die Bilder relativ aus `Bilder/`. Beim Weitergeben Datei und Ordner zusammen mitnehmen.
+
+## Idee
+
+Standbild-Ratespiel mit Zeitstrahl (ähnlich Hitster, nur mit Filmen). Ein Standbild ohne Titel erscheint. Die Spieler müssen raten, wann der Film lief, und ihn in ihren eigenen Zeitstrahl einsortieren.
+
+## Technik
+
+- Eine einzige HTML-Datei mit CSS und JavaScript (Vanilla, kein Framework), läuft im Browser.
+- Filmdaten und Bilder kommen von TMDB (`api.themoviedb.org/3`, Bilder `image.tmdb.org/t/p/w1280`). Es braucht Internet.
+- TMDB-API-Key (v3) steht im Klartext oben im Skript bei `TMDB_API_KEY`. Die Datei deshalb nicht weitergeben.
+- Pflichthinweis zu TMDB steht im Footer.
+- Design: Adrians Design-System, Theme "chrome" (dunkel, Akzent Lila `#D9B8FF`).
+- Speicherung: `localStorage`, Schlüssel `filmster_v1`. Gespeichert werden Einstellungen, Spielernamen und die Liste bereits gespielter Film-IDs.
+
+## Spielregeln (wie umgesetzt)
+
+- 2 bis 6 Spieler, reihum. Jeder startet mit einer Karte (Film mit Jahr und Titel) im Zeitstrahl.
+- Wer dran ist, bekommt ein Standbild und klickt auf die Lücke im Zeitstrahl, in die der Film zeitlich passt.
+- Gleiches Jahr wie eine Nachbarkarte zählt als richtig.
+- Richtig: Karte bleibt im Zeitstrahl. Falsch: Karte ist weg.
+- Bonus: Wer den Titel vorher laut genannt hat, bekommt nach der Auflösung per Klick +1 Bonuspunkt, aber nur wenn die Karte richtig einsortiert war (seit 0.7).
+- Spielende: Sobald nach einer vollen Runde jemand die eingestellte Kartenzahl hat. Wertung = Karten + Bonuspunkte, bei Gleichstand zählen die Karten.
+- Joker (seit 0.8): Pro Runde darf der aktive Spieler genau einen wählen, kostenlos. Tipp (Genre und Originalsprache), Andere Karte (neues Bild) oder Zweite Chance (bei Fehler noch ein Versuch, die falsche Lücke wird gesperrt). Der frühere Knopf "Bild überspringen" ist in "Andere Karte" aufgegangen.
+- Bereits gespielte Filme kommen nicht nochmal, bis sie auf der Startseite zurückgesetzt werden.
+
+## Einstellungen (Startseite)
+
+| Einstellung | Standard | Bereich |
+|---|---|---|
+| Mindest-Stimmen bei TMDB | 3000 | 0–50000 |
+| Karten zum Sieg | 10 | 3–30 |
+| Jahrgang von | 1970 | 1900–2100 |
+| Jahrgang bis | aktuelles Jahr | 1900–2100 |
+
+## Ablauf im Code (grob)
+
+- `poolAuffuellen` holt über `/discover/movie` zufällige Seiten (nach Popularität sortiert) und füllt einen Pool. Nur Filme mit Backdrop und Erscheinungsjahr.
+- `bildFuer` holt Backdrops ohne Sprache (also ohne Text im Bild), bevorzugt Breite ab 1280, wählt zufällig aus den ersten 10 und lädt das Bild vor.
+- Das nächste Bild wird schon im Hintergrund geladen (`vorlaufStarten`), während der aktuelle Spieler rät.
+- Phasen im Spiel: `laden` → `raten` → `aufgeloest` → `weiter` (plus `fehler` mit "Erneut versuchen").
+
+## Änderungen
+
+### 1.0 (01.11.2026)
+- Inhaltlich identisch mit 0.8, nur als erste vollständige Version gekennzeichnet (Versionsnummer, Titel, CHANGELOG). Von Adrian als "wirklich gut" abgenommen.
+
+### 0.8 (01.11.2026)
+- Töne (`ton()`): Mit der Web Audio API erzeugt, keine Dateien. Klacken beim Öffnen der Box, richtig, falsch, Bonus, Joker, Spielende. Schalter "Ton an/aus" in der Kopfzeile, gespeichert in `data.ton` (localStorage). Browser starten Ton erst nach einem Klick, das passt hier, weil jeder Ton auf einen Klick folgt.
+- Joker (`jokerNutzen()`): Zustand pro Zug in `spiel.joker` ('tipp', 'andere', 'zweite'), zurückgesetzt in `rundeStarten()`. "Andere Karte" und Neuladen nach Fehler behalten den Joker (`rundeStarten(true)`). Nach der Wahl sind die beiden anderen Knöpfe gesperrt.
+- Tipp: Genre (fest hinterlegte TMDB-Genre-IDs auf Deutsch, bis zu 3) und Originalsprache (`Intl.DisplayNames`). Daten kommen aus der Discover-Abfrage, kein zusätzlicher Aufruf. Anzeige als Leiste oben im Bild.
+- Zweite Chance: Man muss sie vor dem Legen wählen. Bei einem Fehler wird die Auflösung nicht gezeigt (sonst wäre das Jahr verraten), nur die gelegte Lücke wird rot gesperrt. Beim zweiten Versuch zählt das Ergebnis normal, auch der Bonus bei richtiger Karte.
+- Getestet im Vorschau-Browser mit eingesetztem Spielstand (alle drei Joker, Sperre, zweiter Versuch), keine Konsolenfehler. Die Töne selbst habe ich nicht gehört.
+
+### 0.7 (01.11.2026)
+- Regeländerung: Bonuspunkt gibt es nur bei richtig einsortierter Karte. Bei falscher Karte erscheint statt "Titel gewusst / Nicht gewusst" nur "Weiter". Zusätzlich sperrt `titelAntwort()` den Bonus bei falschem Ergebnis.
+- Regel "Titel" im Spielregel-Abschnitt oben und in der Hilfe entsprechend angepasst. Nicht im Browser getestet, nur geändert.
+
+### 0.6 (01.11.2026)
+- Bonus-Animation (`bonusAnimation()`): Bei "Titel gewusst" springt die Zahl im Bonus-Fach hoch, ein +1 steigt auf, nach 800 ms (`BONUS_ANIM_MS`) kommt der nächste Spieler. Ohne sichtbare Fächer (schmale Ansicht) gibt es keine Verzögerung. "Nicht gewusst" geht sofort weiter.
+- Stapel anderer Spieler: Die Zeilen im Fach "Stand" sind Knöpfe. Klick zeigt den Stapel dieses Spielers im Fach oben links (Label "Stapel von"), nochmal klicken oder die nächste Runde bringt den aktiven Spieler zurück (`spiel.ansicht`).
+- Verlorene Karte: Bei falscher Einsortierung erscheint der Film als rote, durchgestrichene Karte an der gewählten Stelle im Zeitstrahl, wackelt und blasst aus (`.karte.verloren`, `spiel.platzIndex`). Sie verschwindet mit dem nächsten Bild.
+- Spielende: Das Fach oben rechts zeigt die Platzierung (Platz, Name, Wertung). Klick auf einen Platz zeigt dessen Kartenstapel im Fach oben links, Bonus und Runden passen sich an.
+- Hilfetext um die Fächer ergänzt.
+- Getestet im Vorschau-Browser mit eingesetzten Spielständen (falsche Karte, Stapelwechsel, Bonus-Verzögerung, Ende mit Klick auf Platz 2), keine Konsolenfehler. Nicht getestet: echtes Spiel mit TMDB, Schmalansicht.
+
+### 0.5 (01.11.2026)
+- Kartenstapel (`stapel()`): Im Fach oben links liegt unter "Am Zug" der Stapel des aktiven Spielers. Karten nach Jahr sortiert, pro Karte ein Streifen mit dem Jahr, Abstand schrumpft bei vielen Karten (reiner CSS-`calc`, passt sich der Fachhöhe an). Die zuletzt gewonnene Karte ist hervorgehoben und rutscht mit einer kurzen Animation herein.
+- Spielende in der Box: Rangliste im Einsatz (auf dieselbe Weise skaliert wie das Spiel, `#skalEnde`), Fächer zeigen den Sieger mit Kartenstapel, Bonus und Anzahl Runden. Das Fach "Stand" ist am Ende leer. Bei Gleichstand zeigt der Stapel den ersten Sieger.
+- Getestet im Vorschau-Browser mit einem eingesetzten Beispielspielstand (Spiel und Ende, Desktop-Breite). Nicht getestet: echtes Spiel mit TMDB, Schmalansicht.
+
+### 0.4 (01.11.2026)
+- Das Spiel läuft in der offenen Box. Start und Spiel liegen im selben Einsatz (`.box`), Deckel und Hintergrundbild bleiben. Nur das Spielende (Rangliste) ist noch eine normale Seite ohne Box.
+- Spielfläche (`#skal`) hat eine feste Entwurfsgröße von 900 px Breite und wird per `scale()` auf den Einsatz der Box skaliert (`skalieren()`, ResizeObserver auf der Box). Das Bild nimmt die restliche Höhe, der Zeitstrahl ist 168 px hoch. Dadurch bleibt das Layout wie in 0.2 stabil, ohne Springen.
+- Die vier Fächer zeigen den Spielstand (`faecherRendern()`): oben links "Am Zug" mit Karten, oben rechts "Stand" aller Spieler (Karten + Bonus, aktiver Spieler hervorgehoben), unten links (Chips) die Bonuspunkte des aktiven Spielers, unten rechts (Figuren) die Runde und das Ziel. Schriftgröße über `cqw`, skaliert also mit der Box.
+- Die Auflösung (Jahr, Titel, Ergebnis) liegt als Leiste über dem unteren Bildrand. Das automatische Hinscrollen zu den Knöpfen ist entfernt, weil sie immer sichtbar sind.
+- Unter 760 px: keine Fächer, keine Skalierung. Spielstand als Chips oben (wie in 0.1/0.2), Bild mit fester Höhe darunter der Zeitstrahl.
+- Getestet im Vorschau-Browser mit einem eingesetzten Beispielspielstand (Desktop-Breite). Nicht getestet: ein echtes Spiel mit TMDB-Daten, Schmalansicht mit Spiel.
+
+### 0.3 (01.11.2026)
+- Startseite als Spielbox: Beim Laden liegt die geschlossene Schachtel mit Knopf "Box öffnen". Klick (auch auf das Bild) klappt den Deckel nach oben weg (CSS-3D, ca. 1 s), darunter erscheint die offene Box. Das Formular "Neues Spiel" (Spieler, Einstellungen) liegt im mittleren Einsatz und scrollt dort bei Bedarf.
+- Nach dem Öffnen bleibt die Box offen. Zurück zur Startseite (Spiel beenden, Neues Spiel) zeigt direkt die offene Box, ohne Animation.
+- Bildschirme unter 760 px: Die geschlossene Box bleibt, nach dem Öffnen wird das Formular normal darunter dargestellt (offenes Box-Bild ausgeblendet).
+- Im Vorschau-Browser getestet (Desktop und schmal). Nicht getestet: der Wechsel von Box zu Spiel mit echten TMDB-Daten.
+
+### 0.2 (01.11.2026)
+- Layout-Fix: Beim Bildwechsel sprang das Fenster. Jetzt feste Maße für Bildfläche (46 % Fensterhöhe, 260–560 px), Zeitstrahl (180 px) und Knopfzeile (mind. 36 px). Der Auflösungsbereich ist vor der Auflösung nur unsichtbar statt ausgeblendet. Platz für die Scrollleiste ist reserviert. Von Adrian getestet, funktioniert sehr gut.
+
+### 0.1 (01.11.2026)
+- Prototyp mit allem oben Beschriebenen.
+
+## Offen / Ideen
+
+- Echtes Spiel mit TMDB durchspielen und Rückmeldungen einarbeiten.
+- Ggf. Bildhöhe auf kleinen Fenstern anpassen (Auflösung kann dort aus dem Sichtfeld rutschen).
