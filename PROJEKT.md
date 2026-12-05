@@ -1,13 +1,13 @@
 # Filmster – Projektstand
 
-Stand: 05.12.2026 · Version 1.2 · Datei: `index.html`
+Stand: 05.12.2026 · Version 1.3 · Datei: `index.html`
 
 Repo: `agarthen-hash/Filmster` (öffentlich), Branch `main`. Gespielt wird über GitHub Pages: https://agarthen-hash.github.io/Filmster/. Gearbeitet wird nur noch im Repo, nicht mehr lokal.
 
 ## Ordner
 
 - Hauptordner: `index.html` (immer die aktuelle Version, Name fest wegen GitHub Pages), `README.md` und diese Datei.
-- `Archiv/`: frühere Versionen (aktuell v0.1, v0.2, v0.5 bis v0.8, v1.0 und v1.1; v0.3 und v0.4 fehlen, weil sie in der Datei selbst weiterentwickelt wurden, bevor sie archiviert werden konnten. Künftig zuerst archivieren, dann ändern). Bei jedem Versionssprung wird die vorherige Version dorthin kopiert (`filmster_vX.Y.html`), `index.html` bleibt im Hauptordner. v1.0 liegt dort als `filmster_v1.0_span1.html`.
+- `Archiv/`: frühere Versionen (aktuell v0.1, v0.2, v0.5 bis v0.8, v1.0, v1.1 und v1.2; v0.3 und v0.4 fehlen, weil sie in der Datei selbst weiterentwickelt wurden, bevor sie archiviert werden konnten. Künftig zuerst archivieren, dann ändern). Bei jedem Versionssprung wird die vorherige Version dorthin kopiert (`filmster_vX.Y.html`), `index.html` bleibt im Hauptordner. v1.0 liegt dort als `filmster_v1.0_span1.html`.
 - `Bilder/`: `box-zu.jpg` (geschlossene Schachtel) und `box-offen.jpg` (offene Schachtel mit leerem Einsatz in der Mitte), beide 1672x941, von ChatGPT erzeugt. In `Bilder/Original/` liegen die PNG-Originale.
 - Die HTML-Datei lädt die Bilder relativ aus `Bilder/`. Auf GitHub Pages passt das automatisch.
 
@@ -22,7 +22,7 @@ Standbild-Ratespiel mit Zeitstrahl (ähnlich Hitster, nur mit Filmen). Ein Stand
 - TMDB-API-Key (v3): wird im Spiel auf der Startseite (Karte "TMDB-Key") eingetragen und nur im localStorage des Browsers gespeichert (`data.tmdbKey`). Jedes Gerät braucht ihn einmal. Die Konstante `TMDB_API_KEY` im Code bleibt leer (nur Rückfall, Repo ist öffentlich). **Nie einen Key committen**, vor jedem Push prüfen.
 - Pflichthinweis zu TMDB steht im Footer.
 - Design: Adrians Design-System, Theme "chrome" (dunkel, Akzent Lila `#D9B8FF`).
-- Speicherung: `localStorage`, Schlüssel `filmster_v1`. Gespeichert werden Einstellungen, Spielernamen, die Liste bereits gespielter Film-IDs und der TMDB-Key. (Der frühere Ton-Schalter `ton` wird seit 1.2 nicht mehr gelesen, ein alter Wert im Speicher stört nicht.)
+- Speicherung: `localStorage`, Schlüssel `filmster_v1`. Gespeichert werden Einstellungen, Spielernamen, die Liste bereits gespielter Film-IDs, die aussortierten Bilder (`gesperrt`, seit 1.3) und der TMDB-Key. (Der frühere Ton-Schalter `ton` wird seit 1.2 nicht mehr gelesen, ein alter Wert im Speicher stört nicht.)
 
 ## Spielregeln (wie umgesetzt)
 
@@ -34,6 +34,7 @@ Standbild-Ratespiel mit Zeitstrahl (ähnlich Hitster, nur mit Filmen). Ein Stand
 - Spielende: Sobald nach einer vollen Runde jemand die eingestellte Kartenzahl hat. Wertung = Karten + Bonuspunkte, bei Gleichstand zählen die Karten.
 - Joker (seit 0.8): Pro Runde darf der aktive Spieler genau einen wählen, kostenlos. Tipp (Genre und Originalsprache), Andere Karte (neues Bild) oder Zweite Chance (bei Fehler noch ein Versuch, die falsche Lücke wird gesperrt). Der frühere Knopf "Bild überspringen" ist in "Andere Karte" aufgegangen.
 - Bereits gespielte Filme kommen nicht nochmal, bis sie auf der Startseite zurückgesetzt werden.
+- Bild unbrauchbar (seit 1.3): Beim Raten kann ein Standbild nach Rückfrage an die Mitspieler dauerhaft aussortiert werden. Sofort kommt ein neuer Film, kein Joker wird verbraucht.
 
 ## Einstellungen (Startseite)
 
@@ -52,6 +53,14 @@ Standbild-Ratespiel mit Zeitstrahl (ähnlich Hitster, nur mit Filmen). Ein Stand
 - Phasen im Spiel: `laden` → `raten` → `aufgeloest` → `weiter` (plus `fehler` mit "Erneut versuchen").
 
 ## Änderungen
+
+### 1.3 (05.12.2026)
+- Knopf "Bild unbrauchbar" als kleine Pille unten rechts in der Bildfläche, nur in der Phase `raten` sichtbar (in der Knopfleiste wäre er umgebrochen und hätte das Layout verschoben). Klick öffnet ein Fenster mit Vorschau und "Ist Ben einverstanden?" bzw. "Sind Ben und Cem einverstanden?" (`bildAussortieren`). Bestätigen sperrt das Bild und holt über `rundeStarten(true)` den nächsten Film, der Joker bleibt. Ein Fehlversuch der Zweiten Chance gehörte zum alten Bild und wird zurückgesetzt, der Joker selbst bleibt aktiv.
+- Gesperrt wird das Bild (TMDB-`file_path`), nicht der Film. Grund: Der Film ist ohnehin als gespielt markiert und kommt bis zum Zurücksetzen nicht wieder. Danach darf er mit einem anderen Backdrop wiederkommen, das schlechte Bild nie. `bildFuer` filtert gesperrte Pfade raus, hat ein Film nur gesperrte Bilder, wird er übersprungen.
+- Speicherung in `data.gesperrt` als Liste `{ pfad, id, titel, jahr }`, im Speicher als Set `gesperrtSet`. `load()` übernimmt sie sanft. "Zurücksetzen" der gespielten Filme lässt die Sperren in Ruhe.
+- Startseite, Karte Einstellungen: "Aussortierte Bilder: N" mit "Ansehen". Das Fenster zeigt Vorschaubild (w300), Titel und Jahr, "Freigeben" pro Bild und "Alle freigeben" (mit Rückfrage) (`gesperrtOeffnen`).
+- Hilfe und Änderungsliste ergänzt.
+- Getestet im Playwright-Chromium mit nachgebauten TMDB-Antworten und Testbildern: Abbrechen (nichts passiert), Aussortieren ohne Joker, mit Tipp (bleibt, zeigt den neuen Film) und mit Zweiter Chance nach Fehlversuch, Speicherung in localStorage und nach Neuladen, `bildFuer` liefert kein gesperrtes Bild (Film mit zwei Bildern bekommt immer das freie), Rückfragetext bei 2 und 3 Spielern, Drag & Drop geht weiter, Knopf nach der Auflösung weg, Liste ansehen, einzeln und alle freigeben, Handy-Ansicht (Pixel 7). Keine Konsolenfehler. Nicht getestet: echte TMDB-Daten, echtes Handy, Safari/iOS.
 
 ### 1.2 (05.12.2026)
 - Töne komplett entfernt (`ton()`, `note()`, `rauschen()`, Knopf "Ton an/aus", Hilfe-Zeile). Adrian fand sie schlecht, gute Töne nur aus Code ohne Anhören sind Glückssache.

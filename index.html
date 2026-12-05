@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Filmster v1.2</title>
+<title>Filmster v1.3</title>
 <style>
 /* ═══════════════════════════════════════════════════════════
    adrian-design · tokens (v2) · Theme chrome, nur Dunkel
@@ -439,6 +439,19 @@ body.zieht, body.zieht * { cursor: grabbing !important; user-select: none; }
 .modal h2 { font-size: var(--fs-xl); margin-bottom: var(--sp-3); }
 .modal ul { margin: 0 0 var(--sp-3); padding-left: var(--sp-5); }
 .modal li { margin-bottom: var(--sp-1); }
+.sperr-liste { list-style: none; margin: 0 !important; padding: 0 !important; display: grid; gap: var(--sp-2); }
+.sperr-liste li { display: flex; align-items: center; gap: var(--sp-3); margin: 0 !important; }
+.sperr-liste img { width: 112px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-sm, 6px); background: var(--line); flex: none; }
+.sperr-liste .s-text { flex: 1; min-width: 0; }
+.sperr-liste .s-text b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sperr-vorschau { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-md, 10px); margin-bottom: var(--sp-3); background: var(--line); }
+.btn-unbrauchbar {
+  position: absolute; right: var(--sp-3); bottom: var(--sp-3); z-index: 2;
+  padding: 4px 10px !important; min-height: 0 !important; font-size: var(--fs-xs) !important; border-radius: var(--r-pill) !important;
+  background: color-mix(in srgb, var(--bg) 70%, transparent) !important; color: var(--text-2);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); opacity: .75;
+}
+.btn-unbrauchbar:hover, .btn-unbrauchbar:focus-visible { opacity: 1; color: var(--text); border-color: var(--accent) !important; }
 .m-aktionen { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-4); }
 
 .fuss { max-width: 1180px; margin: 0 auto; padding: 0 var(--sp-4) var(--sp-5); color: var(--text-2); font-size: var(--fs-xs); }
@@ -494,6 +507,10 @@ body.zieht, body.zieht * { cursor: grabbing !important; user-select: none; }
           <span class="meta" id="gespieltInfo"></span>
           <button class="small danger" id="btnGespieltReset">Zurücksetzen</button>
         </div>
+        <div class="aktionen" style="margin-top:var(--sp-2)">
+          <span class="meta" id="gesperrtInfo"></span>
+          <button class="small" id="btnGesperrt" type="button">Ansehen</button>
+        </div>
       </div>
     </div>
     <div class="card key-card" id="keyCard">
@@ -523,6 +540,7 @@ body.zieht, body.zieht * { cursor: grabbing !important; user-select: none; }
         <div class="zug-banner" id="zugBanner" hidden><span class="zb-label">Am Zug</span><span class="zb-name" id="zugName"></span></div>
         <div class="bild-laden" id="bildLaden">Lade Bild …</div>
         <div class="bild-hinweis" id="bildHinweis" hidden></div>
+        <button class="btn-unbrauchbar" id="btnUnbrauchbar" type="button" title="Man erkennt nichts? Bild dauerhaft aussortieren, kostet keinen Joker" hidden>Bild unbrauchbar</button>
         <div class="aufloesung leer" id="aufloesung">
           <div class="film-info">
             <div class="fi-jahr" id="aufJahr"></div>
@@ -590,9 +608,14 @@ body.zieht, body.zieht * { cursor: grabbing !important; user-select: none; }
 const TMDB_API_KEY = '';
 function apiKey() { return (data.tmdbKey || TMDB_API_KEY).trim(); }
 
-const VERSION = '1.2';
+const VERSION = '1.3';
 const BUILD_DATE = '2026-12-05';
 const CHANGELOG = [
+  { v: '1.3', datum: '05.12.2026', punkte: [
+    'Neu: Knopf "Bild unbrauchbar" beim Raten. Erkennt man auf einem Standbild nichts, sortiert ihr es nach einer Rückfrage an die Mitspieler aus. Sofort kommt ein neuer Film, der Joker bleibt dabei unangetastet.',
+    'Neu: Aussortierte Bilder sind dauerhaft gesperrt und kommen nie wieder, auch nicht nach dem Zurücksetzen der gespielten Filme. Der Film selbst kann später mit einem anderen Bild wieder drankommen.',
+    'Neu: Auf der Startseite unter Einstellungen lassen sich die gesperrten Bilder ansehen und einzeln oder alle wieder freigeben.'
+  ] },
   { v: '1.2', datum: '05.12.2026', punkte: [
     'Neu: Einsortieren per Drag & Drop. Das Standbild mit Maus oder Finger in den Zeitstrahl ziehen, die Lücken leuchten dabei auf und die Lücke unter dem Zeiger öffnet sich. Anklicken einer Lücke geht weiterhin.',
     'Neu: Mehr Bewegung. Das Bild blendet weich ein, beim Spielerwechsel erscheint "Am Zug", der Zeitstrahl fächert sich auf, das Jahr rattert beim Aufdecken, richtig und falsch leuchten grün bzw. rot, die gewonnene Karte landet sichtbar. Mit "Bewegung reduzieren" im System bleibt alles ruhig.',
@@ -650,6 +673,7 @@ const BILD_BASIS = 'https://image.tmdb.org/t/p/w1280';
 // ── Zustand ────────────────────────────────────────────────
 let data = standardData();
 let gespieltSet = new Set();
+let gesperrtSet = new Set(); // file_path der gesperrten Bilder
 let startSpieler = [];
 let spiel = null;
 let modalClose = null;
@@ -659,6 +683,7 @@ function standardData() {
     einstellungen: { minVotes: 3000, jahrVon: 1970, jahrBis: new Date().getFullYear(), siegKarten: 10 },
     spieler: ['Spieler 1', 'Spieler 2'],
     gespielt: [],
+    gesperrt: [], // aussortierte Standbilder: { pfad, id, titel, jahr }
     tmdbKey: ''
   };
 }
@@ -697,11 +722,15 @@ function load() {
       e.siegKarten = zahl(e.siegKarten, 3, 30, 10);
       if (Array.isArray(j.spieler) && j.spieler.length >= 2 && j.spieler.length <= 6) d.spieler = j.spieler.map(String);
       if (Array.isArray(j.gespielt)) d.gespielt = j.gespielt.filter(Number.isInteger);
+      if (Array.isArray(j.gesperrt)) d.gesperrt = j.gesperrt
+        .filter(x => x && typeof x.pfad === 'string' && x.pfad.startsWith('/'))
+        .map(x => ({ pfad: x.pfad, id: Number.isInteger(x.id) ? x.id : 0, titel: String(x.titel || '?'), jahr: Number.isInteger(x.jahr) ? x.jahr : 0 }));
       d.tmdbKey = typeof j.tmdbKey === 'string' ? j.tmdbKey.trim() : '';
       data = d;
     }
   } catch (e) { /* ohne gespeicherte Daten starten */ }
   gespieltSet = new Set(data.gespielt);
+  gesperrtSet = new Set(data.gesperrt.map(x => x.pfad));
   startSpieler = data.spieler.slice();
 }
 function save() {
@@ -759,6 +788,7 @@ function hilfeOeffnen() {
     '<li><b>Ende:</b> Sobald nach einer vollen Runde jemand die eingestellte Kartenzahl hat, ist Schluss. Es zählt Karten plus Bonuspunkte.</li>' +
     '<li><b>Fächer der Box:</b> Oben links liegt der Kartenstapel. Klicke im Fach "Stand" auf einen Mitspieler, um dessen Stapel anzusehen.</li>' +
     '<li><b>Joker:</b> Pro Runde darfst du genau einen wählen, er kostet nichts. <b>Tipp</b> zeigt Genre und Originalsprache. <b>Andere Karte</b> tauscht das Bild (Unlösbares Bild? Dunkel, zwei Leute im Auto). <b>Zweite Chance</b> gibt dir bei einem Fehler einen weiteren Versuch, die falsche Lücke ist dann gesperrt.</li>' +
+    '<li><b>Bild unbrauchbar:</b> Erkennt man gar nichts, sortiert ihr das Bild mit dem Knopf unten rechts im Bild aus, wenn die Mitspieler einverstanden sind. Es kommt nie wieder, ihr bekommt sofort einen neuen Film und der Joker bleibt erhalten. Freigeben geht auf der Startseite unter Einstellungen.</li>' +
     '<li><b>Filmauswahl:</b> Nur Filme mit genug TMDB-Stimmen im gewählten Zeitraum. Bereits gespielte Filme kommen nicht nochmal, bis du sie zurücksetzt.</li>' +
     '</ul>' +
     '<p class="meta">Den TMDB-Key trägst du auf der Startseite bei "TMDB-Key" ein. Er bleibt nur in diesem Browser gespeichert, auf jedem Gerät also einmal eintragen.</p>' +
@@ -829,7 +859,7 @@ function bildVorladen(url) {
 
 async function bildFuer(film) {
   const j = await tmdb('/movie/' + film.id + '/images', { include_image_language: 'null' });
-  const ohne = (j.backdrops || []).filter(b => b.iso_639_1 === null);
+  const ohne = (j.backdrops || []).filter(b => b.iso_639_1 === null && !gesperrtSet.has(b.file_path));
   const gross = ohne.filter(b => b.width >= 1280);
   const quelle = gross.length ? gross : ohne;
   if (!quelle.length) return null;
@@ -837,15 +867,15 @@ async function bildFuer(film) {
   const pick = kandidaten[Math.floor(Math.random() * kandidaten.length)];
   const url = BILD_BASIS + pick.file_path;
   try { await bildVorladen(url); } catch (e) { return null; }
-  return url;
+  return { url: url, pfad: pick.file_path };
 }
 
 async function filmMitBild(s) {
   for (let i = 0; i < 8; i++) {
     await poolAuffuellen(s, 1);
     const film = s.pool.shift();
-    const url = await bildFuer(film);
-    if (url) return { film: film, url: url };
+    const bild = await bildFuer(film);
+    if (bild) return { film: film, url: bild.url, pfad: bild.pfad };
   }
   throw new Error('Keine passenden Standbilder gefunden. Lockere die Filter oder versuche es nochmal.');
 }
@@ -895,6 +925,8 @@ function startRendern() {
   $('fBis').value = e.jahrBis;
   $('gespieltInfo').textContent = 'Bereits gespielte Filme: ' + data.gespielt.length;
   $('btnGespieltReset').disabled = data.gespielt.length === 0;
+  $('gesperrtInfo').textContent = 'Aussortierte Bilder: ' + data.gesperrt.length;
+  $('btnGesperrt').disabled = data.gesperrt.length === 0;
   spielerListeRendern();
 }
 // ── TMDB-Key (nur localStorage) ────────────────────────────
@@ -1018,7 +1050,7 @@ async function rundeStarten(behalteJoker) {
     render();
     return;
   }
-  s.film = r.ok.film; s.bildUrl = r.ok.url;
+  s.film = r.ok.film; s.bildUrl = r.ok.url; s.bildPfad = r.ok.pfad;
   markGespielt(s.film);
   s.phase = 'raten';
   vorlaufStarten(s);
@@ -1035,6 +1067,73 @@ function jokerNutzen(art) {
   spiel.joker = art;
   if (art === 'andere') { rundeStarten(true); return; }
   render();
+}
+// Unbrauchbares Bild: nach Rückfrage dauerhaft sperren und sofort einen neuen Film holen.
+// Zählt nicht als Joker. Gesperrt wird nur das Bild (file_path), der Film kann später mit einem anderen Bild wiederkommen.
+async function bildAussortieren() {
+  const s = spiel;
+  if (!s || s.phase !== 'raten' || !s.bildPfad) return;
+  const andere = s.spieler.filter((sp, i) => i !== s.am).map(sp => sp.name);
+  const wer = andere.length === 1 ? andere[0] : andere.slice(0, -1).join(', ') + ' und ' + andere[andere.length - 1];
+  const inhalt = el('div');
+  const vorschau = el('img', 'sperr-vorschau');
+  vorschau.src = s.bildUrl; vorschau.alt = '';
+  inhalt.appendChild(vorschau);
+  inhalt.appendChild(el('p', '', 'Das Bild wird dauerhaft gesperrt und kommt nie wieder. Ihr bekommt sofort einen neuen Film, der Joker bleibt erhalten.'));
+  const fr = el('p'); fr.appendChild(el('b', '', (andere.length === 1 ? 'Ist ' + wer : 'Sind ' + wer) + ' einverstanden?'));
+  inhalt.appendChild(fr);
+  const ok = await new Promise(resolve => {
+    modalOeffnen('Bild aussortieren?', inhalt, [
+      { label: 'Abbrechen', fn: () => resolve(false) },
+      { label: 'Einverstanden, aussortieren', cls: 'danger', fn: () => resolve(true) }
+    ], () => resolve(false));
+  });
+  if (!ok || spiel !== s || s.phase !== 'raten') return;
+  if (!gesperrtSet.has(s.bildPfad)) {
+    gesperrtSet.add(s.bildPfad);
+    data.gesperrt.push({ pfad: s.bildPfad, id: s.film.id, titel: s.film.titel, jahr: s.film.jahr });
+    save();
+  }
+  // Fehlversuch der Zweiten Chance gehörte zum alten Bild
+  s.gesperrt = []; s.zweiterVersuch = false;
+  rundeStarten(true);
+}
+function gesperrtOeffnen() {
+  const box = el('div');
+  if (!data.gesperrt.length) {
+    box.appendChild(el('p', 'meta', 'Keine Bilder aussortiert.'));
+  } else {
+    box.appendChild(el('p', 'meta', 'Diese Standbilder kommen nicht mehr dran. Freigeben macht das rückgängig.'));
+    const ul = el('ul', 'sperr-liste');
+    data.gesperrt.slice().reverse().forEach(x => {
+      const li = el('li');
+      const im = el('img'); im.src = 'https://image.tmdb.org/t/p/w300' + x.pfad; im.alt = ''; im.loading = 'lazy';
+      li.appendChild(im);
+      const t = el('div', 's-text');
+      t.appendChild(el('b', '', x.titel));
+      t.appendChild(el('span', 'meta', x.jahr ? String(x.jahr) : ''));
+      li.appendChild(t);
+      const b = el('button', 'small', 'Freigeben'); b.type = 'button';
+      b.addEventListener('click', () => {
+        data.gesperrt = data.gesperrt.filter(y => y.pfad !== x.pfad);
+        gesperrtSet.delete(x.pfad); save();
+        startRendern(); gesperrtOeffnen();
+      });
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  }
+  const akt = [];
+  if (data.gesperrt.length > 1) akt.push({ label: 'Alle freigeben', cls: 'danger', fn: () => {
+    // Rückfrage erst, wenn dieses Fenster zu ist
+    setTimeout(async () => {
+      if (!await frage('Alle Bilder freigeben?', 'Alle aussortierten Bilder können wieder drankommen. Das lässt sich nicht rückgängig machen.', 'Alle freigeben', true)) { gesperrtOeffnen(); return; }
+      data.gesperrt = []; gesperrtSet = new Set(); save(); startRendern();
+    }, 0);
+  } });
+  akt.push({ label: 'Schließen', cls: 'primary' });
+  modalOeffnen('Aussortierte Bilder (' + data.gesperrt.length + ')', box, akt);
 }
 function platzieren(i) {
   if (!spiel || spiel.phase !== 'raten') return;
@@ -1194,6 +1293,7 @@ function render() {
     $('bildLaden').textContent = s.phase === 'fehler' ? 'Kein Bild geladen.' : 'Lade Bild …';
   }
   const hint = hinweisText(s);
+  $('btnUnbrauchbar').hidden = s.phase !== 'raten';
   $('bildHinweis').hidden = !hint;
   $('bildHinweis').textContent = hint;
   // Auflösung
@@ -1558,6 +1658,8 @@ $('btnGespieltReset').addEventListener('click', async () => {
   data.gespielt = []; gespieltSet = new Set(); save();
   startRendern();
 });
+$('btnGesperrt').addEventListener('click', gesperrtOeffnen);
+$('btnUnbrauchbar').addEventListener('click', bildAussortieren);
 $('btnBeenden').addEventListener('click', async () => {
   const ok = await frage('Spiel beenden?', 'Der aktuelle Spielstand geht verloren.', 'Beenden', true);
   if (!ok) return;
